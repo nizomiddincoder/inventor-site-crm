@@ -21,8 +21,16 @@ cd /app/apps/api
 echo "[start-all] prisma migrate deploy"
 npx prisma migrate deploy
 
+# Public site starting content (courses, programs, mentors, contacts). Safe on real data: it only
+# fills empty fields and never deletes. Turn SITE_SEED=true on for one deploy, then off again.
+if [ "${SITE_SEED:-false}" = "true" ]; then
+  echo "[start-all] site seed (SITE_SEED=true)"
+  npx tsx prisma/seed-site.ts || echo "[start-all] site seed failed - continuing"
+fi
+
 echo "[start-all] API on :$API_PORT"
-PORT="$API_PORT" node dist/src/server.js &
+# WEB_INTERNAL_URL: where the API tells the web app to refresh cached site pages after a CRM edit
+PORT="$API_PORT" WEB_INTERNAL_URL="${WEB_INTERNAL_URL:-http://127.0.0.1:$WEB_PORT}" node dist/src/server.js &
 API_PID=$!
 
 cd /app

@@ -104,7 +104,7 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
 
 - Yangi servis **kerak emas** (bitta `app` servisi qoladi). Postgres va `/data` volume hozirgidek.
 - Domenlar: servisga `inventor.uz` va `crm.inventor.uz` custom domain qo'shiladi (DNS: CNAME/ALIAS, `docs/DEPLOY.md` da qo'llanma). `FRONTEND_URL` = `https://crm.inventor.uz,https://inventor.uz`.
-- Yangi env: `SITE_ORG_SLUG`, `SITE_URL`, `CRM_PUBLIC_URL`, `REVALIDATE_SECRET`, `META_*` (5 ta), `TELEGRAM_LEADS_CHAT_ID` (mavjud). `.env.example` va `RAILWAY-VARIABLES.env` yangilanadi.
+- Yangi env: `SITE_ORG_SLUG`, `SITE_URL`, `CRM_PUBLIC_URL`, `REVALIDATE_SECRET`, `SITE_SEED` (bir martalik), `META_*` (5 ta), `TELEGRAM_LEADS_CHAT_ID` (mavjud). `.env.example` va `RAILWAY-VARIABLES.env` yangilanadi.
 - Health-check: mavjud `/health` (web → api → baza).
 
 ## 9. Seed (boshlang'ich ma'lumot)
@@ -124,7 +124,17 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
    - Har tahrirdan keyin `revalidateSite()` → Next `POST /api/site-revalidate` (`x-revalidate-secret`); ulanmasa sahifalar 60 s ichida yangilanadi.
    - `SITE_ORG_SLUG` markazi tarifidan qat'i nazar `website` funksiyasiga ega (`withSiteFeature`).
    - CRM: `/site` (Admin), `/site/my` (o'qituvchi), kurs sahifasida «Sayt» tugmasi.
-4. Ommaviy sayt: root layoutlarni ajratish, host middleware, sahifalar, 3 til, SEO, redirectlar, "Kirish", revalidate.
+4. ✅ Ommaviy sayt: root layoutlarni ajratish, host middleware, sahifalar, 3 til, SEO, redirectlar, "Kirish", revalidate.
+   - Tuzilma: `app/(crm)/…` (CRM, o'z root layouti) va `app/(site)/s/[lang]/…` (sayt, o'z root layouti, CRM provayderlarisiz). `middleware.ts` ommaviy manzilni ichki `/s/<til>/…` ga yo'naltiradi (`/` → uz-lotin, `/uz-cyrl/…`, `/ru/…`); CRM yo'llari (`lib/site/paths.ts` → `CRM_PREFIXES`) o'zgarishsiz.
+   - Domen: `SITE_URL` va `CRM_PUBLIC_URL` hostlari har xil bo'lsa, sayt hostida faqat sayt, CRM hostida faqat CRM (ikkinchisining yo'llari u yerga yo'naltiriladi). Bitta host bo'lsa ikkalasi birga. "Kirish" → `${CRM_PUBLIC_URL}/login` → login sahifasi foydalanuvchini roli bo'yicha o'z kabinetiga olib kiradi.
+   - Sahifalar: bosh, `/kurslar` (yo'nalish filtri, `?yonalish=`), `/kurslar/<slug>` (modullar akkordeoni, narx/to'lov, mentorlar, fikrlar, FAQ, o'xshash kurslar), `/mentorlar` (+ ichki), `/yangiliklar` (+ ichki, YouTube), `/biz-haqimizda` (raqamlar, galereya), `/kontaktlar` (xarita, `#ariza` — forma 5-bosqichda), 404.
+   - Ma'lumot: API `GET /api/public/site/*` (`site-public.ts`, login yo'q, faqat `SITE_ORG_SLUG` markazi, faqat "saytda ko'rsatish" belgilangani, aniq `select` — ichki maydonlar chiqmaydi, narx faqat `showPrice` bo'lsa).
+   - Kesh: sahifalar ISR (60 s) + CRM tahriridan keyin darhol `revalidateTag` (tekshirildi: tahrir 1–2 soniyada saytda). `start-all.sh` API'ga `WEB_INTERNAL_URL` beradi.
+   - Hech qachon "o'lik" sahifa yo'q: yashirilgan/o'chirilgan kurs, mentor yoki yangilik → o'z ro'yxatiga yo'naltiriladi; noma'lum manzil → sayt dizaynidagi 404 (status 404, `noindex`). Next 14 ikki root layoutda `notFound()` ni bo'sh sahifa qilib berishi sababli 404 ni middleware `isSitePath` orqali `/topilmadi` ga beradi.
+   - SEO: har sahifada title/description/canonical/hreflang (uz-Latn, uz-Cyrl, ru, x-default)/Open Graph; JSON-LD `EducationalOrganization`, `WebSite`, `Course`, `BreadcrumbList`, `FAQPage`, `ItemList`, `Person`, `NewsArticle`; `/sitemap.xml` (hreflang bilan), `/robots.txt` (CRM yopiq). Eski statik `public/robots.txt` olib tashlandi.
+   - 301: 15 ta eski `*.html` → `/kurslar/<slug>` (avval `Course.legacyPaths`, keyin ichki ro'yxat, katta-kichik harf farqsiz); noma'lum `*.html` → bosh sahifa; `/uz/…` → `/…`; oxirgi `/` olib tashlanadi.
+   - Rasmlar `next/image` + `sharp` (AVIF/WebP), shrift bitta umumiy modul (`lib/fonts.ts`).
+   - Testlar: `apps/api/tests/integration/site-public.test.ts` (7).
 5. Lidlar: sayt formasi + Telegram bot kengaytmasi + Conversation + Inbox (Telegram).
 6. Instagram: DM, izohlar, javob, kontent joylash, token kuzatuvi.
 7. Qayta aloqa: so'rovnomalar, shablonlar, ommaviy xabar (CRM'dan), eslatmalar, marketing hisobotlari.

@@ -7,6 +7,9 @@ const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   transpilePackages: ['@edu-crm/shared'],
+  poweredByHeader: false,
+  // public site: uploaded images are resized and served as AVIF/WebP (sharp)
+  images: { formats: ['image/avif', 'image/webp'], minimumCacheTTL: 86400 },
 };
 
 export default nextConfig;

@@ -66,6 +66,7 @@ import { accountRouter } from './modules/account/account.routes';
 import { billingRouter } from './modules/billing/billing.routes';
 import { platformRouter } from './modules/platform/platform.routes';
 import { siteRouter } from './modules/site/site.routes';
+import { sitePublicRouter } from './modules/site/site-public';
 import { requireFeature, assertFeature } from './lib/plan';
 import { PLAN_FEATURES as F } from '@edu-crm/shared';
 
@@ -100,6 +101,9 @@ export function apiRouter(): Router {
 
   // Paid Telegram channel: the website reports subscription payments (secret header, no JWT).
   router.use('/channel-subscriptions', channelSubscriptionsWebhook);
+
+  // Public website data (no auth; only the SITE_ORG_SLUG centre's published content).
+  router.use('/public/site', sitePublicRouter);
 
   // Everything below requires a valid access token.
   router.use(authenticate);
