@@ -15,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: { userAgent: '*', disallow: '/' } };
   }
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/uploads/', ...CRM_PREFIXES.map((p) => `/${p}`)] },
+    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/uploads/', '/sorovnoma/', '/ru/sorovnoma/', '/uz-cyrl/sorovnoma/', ...CRM_PREFIXES.map((p) => `/${p}`)] },
     sitemap: `${siteOrigin()}/sitemap.xml`,
     host: siteOrigin(),
   };

@@ -495,6 +495,7 @@ leadsRouter.patch(
         status: input.status,
         lostReason: input.status === 'LOST' ? input.lostReason ?? existing.lostReason : null,
         lastContactAt: new Date(),
+        awaitingResponseSince: null,
         activities: {
           create: {
             organizationId: existing.organizationId,
@@ -546,7 +547,11 @@ leadsRouter.post(
       }),
       prisma.lead.update({
         where: { id: existing.id },
-        data: input.type === 'CALL' ? { lastContactAt: new Date() } : {},
+        // any staff action except noting the client's own words stops the response SLA
+        data: {
+          ...(input.type === 'CALL' ? { lastContactAt: new Date() } : {}),
+          ...(input.type !== 'CLIENT' ? { awaitingResponseSince: null } : {}),
+        },
       }),
     ]);
     created(res, activity, 'Activity added');
@@ -655,6 +660,7 @@ leadsRouter.post(
           courseId: group.courseId,
           convertedStudentId: created.id,
           lastContactAt: new Date(),
+          awaitingResponseSince: null,
           activities: {
             create: {
               organizationId: lead.organizationId,

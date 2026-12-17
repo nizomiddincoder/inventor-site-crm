@@ -255,6 +255,8 @@ model Lead {
   notes                 String?
   lastContactAt         DateTime?
   nextContactAt         DateTime?
+  /// Reminder about nextContactAt already sent to the operator (cleared when the date changes).
+  nextContactRemindedAt DateTime?
   // Response SLA for inbound leads (Telegram bot / ManyChat): set when the
   // lead writes in, cleared by the bot's SLA checker once staff respond.
   awaitingResponseSince DateTime?
@@ -821,6 +823,8 @@ model Attendance {
   student        Student          @relation(fields: [studentId], references: [id])
   status         AttendanceStatus @default(PRESENT)
   note           String?
+  /// The student was told about the absence by Telegram (once).
+  absenceNotifiedAt DateTime?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -2111,8 +2115,10 @@ model SurveyResponse {
   submittedAt    DateTime?
   /// Low score (0-6) alert sent to admins.
   alertedAt      DateTime?
+  /// CourseModule.id for MODULE_END surveys ('' otherwise): one invitation per module.
+  moduleKey      String       @default("")
 
-  @@unique([surveyId, studentId, groupId])
+  @@unique([surveyId, studentId, groupId, moduleKey])
   @@index([organizationId, submittedAt])
 }
 

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from './middleware/auth';
 import { metaAdminRouter, metaWebhookRouter } from './modules/meta/meta.routes';
+import { feedbackRouter, publicSurveysRouter } from './modules/feedback/feedback.routes';
+import { marketingRouter } from './modules/marketing/marketing.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { rateLimit } from './lib/rate-limit';
 import { env } from './config/env';
@@ -111,6 +113,8 @@ export function apiRouter(): Router {
   router.use('/public/leads', publicLeadsRouter);
   // Instagram webhook (signed by Meta, no login)
   router.use('/meta', metaWebhookRouter);
+  // Survey answers by the one-time link (no login)
+  router.use('/public/surveys', publicSurveysRouter);
 
   // Everything below requires a valid access token.
   router.use(authenticate);
@@ -179,6 +183,8 @@ export function apiRouter(): Router {
   router.use('/site', siteRouter());
   router.use('/inbox', inboxRouter);
   router.use('/integrations/meta', metaAdminRouter);
+  router.use('/feedback', feedbackRouter);
+  router.use('/marketing', marketingRouter);
 
   return router;
 }

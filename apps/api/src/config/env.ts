@@ -140,6 +140,8 @@ const envSchema = z.object({
   REVALIDATE_SECRET: emptyAsUndefined(z.string().min(16)),
   /** Max size of site images (course covers, mentor photos, gallery). */
   SITE_UPLOAD_MAX_MB: emptyAsUndefined(z.coerce.number().int().positive().max(20).default(8)),
+  /** Minutes a new request may wait for an answer before the operator is alerted. */
+  LEAD_SLA_MINUTES: emptyAsUndefined(z.coerce.number().int().min(1).max(1440).default(15)),
   // ---- Instagram / Meta Graph API (stage 6) — all optional; without them Instagram stays off ----
   META_APP_ID: emptyAsUndefined(z.string().regex(/^\d+$/, 'META_APP_ID is numeric').optional()),
   META_APP_SECRET: emptyAsUndefined(z.string().min(16).optional()),

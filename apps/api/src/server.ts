@@ -6,6 +6,7 @@ import { finishEndedGroups, finishTrials } from './lib/trials';
 import { scanOverduePayments } from './lib/notifications';
 import { runPublisher } from './lib/post-publisher';
 import { checkMetaToken } from './lib/meta';
+import { runEngagementJobs } from './lib/engagement';
 import bcrypt from 'bcryptjs';
 
 const ENV_ADMIN_ACTION = 'system.env_admin_applied';
@@ -191,6 +192,10 @@ async function main(): Promise<void> {
   publishTimer.unref?.();
   void runPublisher();
 
+  // Lead SLA (15 min), next-call reminders, absence notices, module / course end surveys
+  const engageTimer = setInterval(() => void runEngagementJobs(), 60 * 1000);
+  engageTimer.unref?.();
+
   // Instagram token: validity / expiry check twice a day, Admins warned 7 days ahead
   const metaCheck = () => void checkMetaToken().catch((err) => logger.error({ err }, 'Instagram token check failed'));
   const metaTimer = setInterval(metaCheck, 12 * 60 * 60 * 1000);
@@ -202,6 +207,7 @@ async function main(): Promise<void> {
     clearInterval(scanTimer);
     clearInterval(publishTimer);
     clearInterval(metaTimer);
+    clearInterval(engageTimer);
     server.close(async () => {
       await prisma.$disconnect();
       process.exit(0);

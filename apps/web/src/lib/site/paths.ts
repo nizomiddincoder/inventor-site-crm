@@ -43,6 +43,8 @@ export const CRM_PREFIXES = [
   'notifications',
   'settings',
   'site',
+  'feedback',
+  'marketing',
 ] as const;
 
 const CRM_SET = new Set<string>(CRM_PREFIXES);
@@ -79,7 +81,8 @@ export function isSitePath(rest: string): boolean {
     rest === '/' ||
     /^\/(kurslar|mentorlar|yangiliklar|biz-haqimizda|kontaktlar)$/.test(rest) ||
     /^\/(kurslar|mentorlar)\/[A-Za-z0-9-]{1,80}$/.test(rest) ||
-    /^\/yangiliklar\/[A-Za-z0-9-]{1,120}$/.test(rest)
+    /^\/yangiliklar\/[A-Za-z0-9-]{1,120}$/.test(rest) ||
+    /^\/sorovnoma\/[A-Za-z0-9_-]{20,64}$/.test(rest)
   );
 }
 

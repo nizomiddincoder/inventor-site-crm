@@ -147,7 +147,16 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
    - Kontent: post chop etilganda / rejalashtirilgan vaqtda (lib/post-publisher.ts, har daqiqada) sayt + Telegram kanal (rasm bilan, «Batafsil» havolasi) + Instagram (rasm / karusel / Reels, Content Publishing API). Har kanal holati PostDelivery da (havola, xato, 3 urinish, «Qayta yuborish»). CRM «Sayt → Yangiliklar»: kalendar ko'rinishi, kanal holatlari.
    - Token kuzatuvi: kuniga 2 marta debug_token + akkaunt tekshiruvi, 7 kun qolganda yoki xatoda Admin/Rahbarga bildirishnoma (kuniga 1 marta). Holat: «Sayt → Sozlamalar» (Instagram kartasi).
    - Testlar: meta-publish.test.ts (9).
-7. Qayta aloqa: so'rovnomalar, shablonlar, ommaviy xabar (CRM'dan), eslatmalar, marketing hisobotlari.
+7. ✅ Qayta aloqa: so'rovnomalar, shablonlar, ommaviy xabar (CRM'dan), eslatmalar, marketing hisobotlari.
+   - CRM «Fikr-mulohaza» (Admin): so'rovnomalar (NPS 0–10, baho 1–5, matn, tanlov; tayyor NPS shabloni), qo'lda yuborish (guruh / kurs / barcha faol o'quvchilar) yoki avtomatik — modul tugaganda (guruh boshlanishi + modullar haftasi) va kurs tugaganda. Har o'quvchiga bot orqali bir martalik havola (/sorovnoma/<token>, faqat sha256 saqlanadi, noindex); Telegram'i yo'qlar uchun havola CRM'da ko'rsatiladi. Natijalar: NPS, tarafdor/noroz, savollar bo'yicha o'rtacha, matnli javoblar.
+   - Past baho (0–6) — darhol Admin va Rahbarga (CRM bildirishnoma + Telegram). 9–10 bergan va rozilik bildirgan o'quvchining fikri «Sayt → Fikrlar»ga moderatsiya uchun tushadi.
+   - Shablonlar (uz/ru, o'zgaruvchilar bilan, o'chirib qo'yish mumkin): so'rovnoma taklifi, darsga kelmaganlik, Instagram izohiga avtomatik Direct. Dars va to'lov eslatmalari — botda (avvaldan bor).
+   - Ommaviy xabar CRM'dan: guruhlar / barcha o'quvchilar, darhol yoki vaqt belgilab — botning broadcast navbati orqali, hisobot muallif Telegram'iga.
+   - Eslatmalar (lib/engagement.ts, har daqiqada): lid SLA (LEAD_SLA_MINUTES=15 — operatorga yoki sotuv guruhiga, bir marta; xodim harakati SLA'ni to'xtatadi), «keyingi qo'ng'iroq» vaqti kelganda operatorga, darsga kelmagan o'quvchiga Telegram (10 daqiqa kechikish bilan, bir marta).
+   - Marketing hisobot (/marketing, Admin va Rahbar): kanallar va UTM kampaniyalar bo'yicha lidlar va konversiya, kurslarga qiziqish, operatorlar (lidlar, o'quvchi bo'lgan, yo'qotilgan, birinchi javob vaqti, SLA buzilishi), kunlik lidlar, NPS (umumiy va kurslar bo'yicha), yozishmalar soni.
+   - «Kontent» kalendari — «Sayt → Yangiliklar» (6-bosqich). SMS — faqat interfeys (lib/sms.ts, provayder keyin ulanadi).
+   - Migratsiya 20261218110000_feedback (qo'shuvchi): Lead.nextContactRemindedAt, Attendance.absenceNotifiedAt, SurveyResponse.moduleKey; shu relizda qo'shilgan SurveyResponse jadvalining unique kaliti moduleKey bilan kengaytirildi (ma'lumot o'zgarmaydi).
+   - Testlar: eedback.test.ts (9).
 8. Testlar, Lighthouse, `docs/DEPLOY.md`, Railway qo'llanmasi.
 
 ## 11. Xavflar
