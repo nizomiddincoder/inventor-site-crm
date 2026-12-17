@@ -1108,6 +1108,8 @@ model TelegramAccount {
   student        Student?     @relation(fields: [studentId], references: [id], onDelete: SetNull)
   leadId         String?
   lead           Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  /// Bot language chosen by the person: uz-latn | uz-cyrl | ru (null = not asked yet → uz-latn).
+  lang           String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

@@ -66,6 +66,9 @@ import { accountRouter } from './modules/account/account.routes';
 import { billingRouter } from './modules/billing/billing.routes';
 import { platformRouter } from './modules/platform/platform.routes';
 import { siteRouter } from './modules/site/site.routes';
+import { publicLeadsRouter } from './modules/site/public-leads';
+import { inboxRouter } from './modules/inbox/inbox.routes';
+import { studentTelegramLinkRouter } from './modules/students/telegram-link';
 import { sitePublicRouter } from './modules/site/site-public';
 import { requireFeature, assertFeature } from './lib/plan';
 import { PLAN_FEATURES as F } from '@edu-crm/shared';
@@ -104,6 +107,7 @@ export function apiRouter(): Router {
 
   // Public website data (no auth; only the SITE_ORG_SLUG centre's published content).
   router.use('/public/site', sitePublicRouter);
+  router.use('/public/leads', publicLeadsRouter);
 
   // Everything below requires a valid access token.
   router.use(authenticate);
@@ -135,6 +139,7 @@ export function apiRouter(): Router {
   router.use('/reports', requireFeature(F.REPORTS));
   router.use('/leads', leadsRouter);
   router.use('/students/:id/portal-access', portalAccessRouter);
+  router.use('/students/:id/telegram-link', studentTelegramLinkRouter);
   router.use('/students', studentsRouter);
   router.use('/portal', portalRouter);
   router.use('/guest', guestRouter);
@@ -169,6 +174,7 @@ export function apiRouter(): Router {
   router.use('/uploads', uploadsRouter);
   router.use('/staff-documents', staffDocumentsRouter);
   router.use('/site', siteRouter());
+  router.use('/inbox', inboxRouter);
 
   return router;
 }

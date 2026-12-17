@@ -16,6 +16,8 @@ import { registerMaterials } from './features/materials';
 import { registerPayments } from './features/payments';
 import { registerPaidChannelAdmin, registerPaidChannelUpdates } from './features/paid-channels';
 import { registerWebLogin } from './features/web-login';
+import { recordInboundMessage } from './conversation';
+import { tr } from './i18n';
 
 /** Updates every centre bot listens to. */
 export const ALLOWED_UPDATES = ['message', 'callback_query', 'my_chat_member', 'chat_join_request', 'chat_member'] as const;
@@ -74,14 +76,22 @@ export function createBot(
       return;
     }
     const text = ctx.message.text?.trim();
-    const leadId = ctx.account.role === 'LEAD' ? ctx.account.leadId : null;
-    if (text && leadId && !text.startsWith('/')) {
-      // shown in the CRM as the client's side of the conversation
-      await prisma.leadActivity.create({ data: { organizationId: ctx.org.id, leadId, type: 'CLIENT', message: text.slice(0, 2000) } });
-      await ctx.reply('✅ Xabaringiz menejerga yetkazildi.', { reply_markup: menuKeyboard('LEAD') });
-      return;
+    const role = ctx.account.role as BotRole;
+    const lang = ctx.account.lang;
+    if ((role === 'LEAD' || role === 'STUDENT') && !text?.startsWith('/')) {
+      // Free message from a lead or student → CRM inbox (Xabarlar); staff answer from there.
+      const stored = await recordInboundMessage(ctx);
+      const leadId = role === 'LEAD' ? ctx.account.leadId : null;
+      if (text && leadId) {
+        // also kept in the lead's history, as before
+        await prisma.leadActivity.create({ data: { organizationId: ctx.org.id, leadId, type: 'CLIENT', message: text.slice(0, 2000) } });
+      }
+      if (stored) {
+        await ctx.reply(tr(lang, 'msg.delivered'), { reply_markup: menuKeyboard(role, lang) });
+        return;
+      }
     }
-    await ctx.reply('Quyidagi menyudan tanlang 👇', { reply_markup: menuKeyboard(ctx.account.role as BotRole) });
+    await ctx.reply(tr(lang, 'menu.choose'), { reply_markup: menuKeyboard(role, lang) });
   });
   bot.on('callback_query', (ctx) => ctx.answerCallbackQuery());
 

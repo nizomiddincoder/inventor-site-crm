@@ -117,6 +117,9 @@ const envSchema = z.object({
   // Paid channels: where subscriptions are sold (shown to declined/expired users),
   // daily audit time, and the local hours for expiry warnings.
   PAID_CHANNEL_SITE_URL: emptyAsUndefined(z.string().url().optional()),
+  /** Public website (course links in the bot) — only for the SITE_ORG_SLUG centre. */
+  SITE_URL: emptyAsUndefined(z.string().url().optional()),
+  SITE_ORG_SLUG: emptyAsUndefined(z.string().trim().min(1).optional()),
   PAID_CHANNEL_AUDIT_TIME: emptyAsUndefined(
     z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm, e.g. 08:00').default('08:00')
   ),

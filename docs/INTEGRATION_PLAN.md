@@ -135,7 +135,11 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
    - 301: 15 ta eski `*.html` → `/kurslar/<slug>` (avval `Course.legacyPaths`, keyin ichki ro'yxat, katta-kichik harf farqsiz); noma'lum `*.html` → bosh sahifa; `/uz/…` → `/…`; oxirgi `/` olib tashlanadi.
    - Rasmlar `next/image` + `sharp` (AVIF/WebP), shrift bitta umumiy modul (`lib/fonts.ts`).
    - Testlar: `apps/api/tests/integration/site-public.test.ts` (7).
-5. Lidlar: sayt formasi + Telegram bot kengaytmasi + Conversation + Inbox (Telegram).
+5. ✅ Lidlar: sayt formasi + Telegram bot kengaytmasi + Conversation + Inbox (Telegram).
+   - Sayt formasi (bosh sahifa, kurs sahifasi — modul tanlash bilan, kontaktlar): POST /api/public/leads (site/public-leads.ts). +998 niqob, honeypot (website maydoni), IP bo'yicha limit (PUBLIC_LEAD_RATE_LIMIT, 10 daqiqada 6), matn tozalanadi. Birinchi tashrif UTM/referrer'i 30 kun eslab qolinadi. Lid upsertInboundLead orqali (telefon bo'yicha bitta lid, takror ariza — faoliyat), sotuvga Telegram xabari (TELEGRAM_LEADS_CHAT_ID + menejerlar).
+   - Bot: til tanlash (uz-lotin / uz-kirill / rus, TelegramAccount.lang — qo'shuvchi migratsiya 20261218100000_bot_lang), kurslar CRM'dan jonli (sayt markazida — saytdagi ro'yxat, tarjima, narx faqat ko'rsatilsa, saytga havola), kurs kartasi + «Yozilish», ?start=course_<slug> (saytdagi Telegram tugmasi), ?start=link_<token> (o'quvchini profilga ulash), «Savol yozish».
+   - Yozishmalar: lid/o'quvchining botga yozgani Conversation/ConversationMessage ga (message_id bo'yicha idempotent), o'qilmaganlar soni, lid SLA ishga tushadi. CRM «Xabarlar» (/inbox, API /api/inbox): ro'yxat, qidiruv, kanal filtri, javob — bot orqali boradi, holati (yuborildi / yetkazilmadi) saqlanadi, javob lid SLA'sini to'xtatadi. Operator faqat o'z + taqsimlanmagan lidlar suhbatini ko'radi, Rahbarda Inbox yo'q. Lid kartasida «Yozishmalar», o'quvchi profilida «Telegram havola» (bir martalik, 7 kun, faqat sha256 saqlanadi).
+   - Testlar: leads-inbox.test.ts (9), bot site-bot.test.ts (4).
 6. Instagram: DM, izohlar, javob, kontent joylash, token kuzatuvi.
 7. Qayta aloqa: so'rovnomalar, shablonlar, ommaviy xabar (CRM'dan), eslatmalar, marketing hisobotlari.
 8. Testlar, Lighthouse, `docs/DEPLOY.md`, Railway qo'llanmasi.

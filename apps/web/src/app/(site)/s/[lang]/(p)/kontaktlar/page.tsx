@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { LeadForm } from '@/components/public/lead-form';
 import { Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { getBootstrap } from '@/lib/site/data';
 import { getT } from '@/lib/site/dict';
@@ -89,7 +90,6 @@ export default async function ContactsPage({ params }: Props) {
               </div>
             ))}
           </dl>
-          {/* the application form comes in stage 5 (POST /api/public/leads) — anchor kept for the CTA links */}
           <div id="ariza" className="mt-10 scroll-mt-24 rounded-3xl bg-[color:var(--sp)] p-6 text-white sm:p-8">
             <h2 className="text-xl font-extrabold">{t('home.contactUs')}</h2>
             <p className="mt-2 text-white/85">{t('home.contactText')}</p>
@@ -106,6 +106,7 @@ export default async function ContactsPage({ params }: Props) {
               ) : null}
             </div>
             <SocialLinks boot={boot} className="mt-5" />
+            <LeadForm className="mt-6" lang={lang} courses={boot.courses.map((c) => ({ slug: c.slug, name: tx(c, 'name', lang) ?? c.name }))} botUsername={boot.organization.botUsername} />
           </div>
         </div>
         {map || osm ? (

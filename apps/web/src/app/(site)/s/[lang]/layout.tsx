@@ -7,6 +7,7 @@ import { getBootstrap, loginUrl, siteOrigin } from '@/lib/site/data';
 import { HTML_LANG, getT } from '@/lib/site/dict';
 import { isPublicLang } from '@/lib/site/paths';
 import { MobileCtaBar, SiteFooter, SiteHeader } from '@/components/public/chrome';
+import { UtmCapture } from '@/components/public/lead-form';
 
 
 export const revalidate = 60;
@@ -45,6 +46,7 @@ export default async function SiteRootLayout({ children, params }: { children: R
         <main id="main">{children}</main>
         <SiteFooter boot={boot} lang={lang} t={t} />
         <MobileCtaBar boot={boot} lang={lang} t={t} />
+        <UtmCapture />
       </body>
     </html>
   );

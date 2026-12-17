@@ -1,4 +1,5 @@
 import { Keyboard } from 'grammy';
+import { tr, type BotLang } from './i18n';
 
 export type BotRole = 'LEAD' | 'STUDENT' | 'MENTOR' | 'ADMIN';
 
@@ -44,13 +45,22 @@ const ROLE_BUTTONS: Record<BotRole, string[][]> = {
   ADMIN: [[BTN.todayReport, BTN.newLeads], [BTN.broadcast, BTN.broadcasts], [BTN.materials, BTN.debtors], [BTN.paidChannels, BTN.refresh]],
 };
 
-export function buttonsForRole(role: BotRole): string[][] {
-  return ROLE_BUTTONS[role];
+export function buttonsForRole(role: BotRole, lang?: BotLang | string | null): string[][] {
+  return role === 'LEAD' ? leadButtons(lang) : ROLE_BUTTONS[role];
 }
 
-export function menuKeyboard(role: BotRole): Keyboard {
+/** Visitor (lead) menu in the chosen language; staff/mentor/student menus stay Uzbek. */
+function leadButtons(lang: BotLang | string | null | undefined): string[][] {
+  return [
+    [tr(lang, 'btn.courses'), tr(lang, 'btn.apply')],
+    [tr(lang, 'btn.ask'), tr(lang, 'btn.info')],
+    [tr(lang, 'btn.lang'), tr(lang, 'btn.refresh')],
+  ];
+}
+
+export function menuKeyboard(role: BotRole, lang?: BotLang | string | null): Keyboard {
   const kb = new Keyboard();
-  for (const row of ROLE_BUTTONS[role]) {
+  for (const row of role === 'LEAD' ? leadButtons(lang) : ROLE_BUTTONS[role]) {
     for (const text of row) kb.text(text);
     kb.row();
   }
@@ -59,8 +69,8 @@ export function menuKeyboard(role: BotRole): Keyboard {
 
 export const CONTACT_BUTTON = '📱 Kontaktni ulashish';
 
-export function contactRequestKeyboard(): Keyboard {
-  return new Keyboard().requestContact(CONTACT_BUTTON).resized().oneTime();
+export function contactRequestKeyboard(lang?: BotLang | string | null): Keyboard {
+  return new Keyboard().requestContact(lang ? tr(lang, 'btn.contact') : CONTACT_BUTTON).resized().oneTime();
 }
 
 /** One-tap answer with the Telegram profile name; the visitor can also type another. */

@@ -6,6 +6,7 @@ import { formatSum, getT } from '@/lib/site/dict';
 import { href, type PublicLang } from '@/lib/site/paths';
 import { pageMetadata, siteName } from '@/lib/site/seo';
 import { telegramUrl } from '@/components/public/chrome';
+import { LeadForm } from '@/components/public/lead-form';
 import {
   Breadcrumbs,
   ButtonA,
@@ -66,9 +67,11 @@ export default async function CoursePage({ params }: Props) {
 
   const name = tx(course, 'name', lang) ?? course.name;
   const cat = categoryLabel(course.siteCategory, lang);
-  const tg = telegramUrl(boot);
+  const bot = boot.organization.botUsername?.replace(/^@/, '');
+  // the bot opens this very course (t.me/<bot>?start=course_<slug>)
+  const tg = bot ? `https://t.me/${bot}?start=course_${course.slug}` : telegramUrl(boot);
   const tel = telHref(boot.organization.phone);
-  const applyHref = `${href(lang, '/kontaktlar')}#ariza`;
+  const applyHref = '#ariza';
   const audience = listItems(tx(course, 'audience', lang));
   const outcomes = listItems(tx(course, 'outcomes', lang));
   const looseTopics = course.topics.filter((tp) => !tp.moduleId);
@@ -312,6 +315,19 @@ export default async function CoursePage({ params }: Props) {
           </div>
         </Section>
       ) : null}
+
+      <section id="ariza" className="scroll-mt-20 bg-[color:var(--sp-soft)] py-12 sm:py-16">
+        <Container className="max-w-2xl">
+          <LeadForm
+            lang={lang}
+            title={`${t('course.apply')}: ${name}`}
+            courses={boot.courses.map((c) => ({ slug: c.slug, name: tx(c, 'name', lang) ?? c.name }))}
+            defaultCourse={course.slug}
+            modules={course.modules.map((m) => ({ id: m.id, name: tx(m, 'name', lang) ?? m.name }))}
+            botUsername={bot}
+          />
+        </Container>
+      </section>
 
       {course.faqs.length ? (
         <Section title={t('course.faq')}>

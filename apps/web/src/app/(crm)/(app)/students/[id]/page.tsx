@@ -20,6 +20,7 @@ import { StudentFormDialog } from '@/components/students/student-form-dialog';
 import { EnrollmentDialog } from '@/components/students/enrollment-dialog';
 import { PaymentDialog } from '@/components/payments/payment-dialog';
 import { PortalAccessCard } from '@/components/students/portal-access-card';
+import { TelegramLinkCard } from '@/components/students/telegram-link-card';
 
 interface StudentDetail {
   id: string;
@@ -217,6 +218,7 @@ export default function StudentDetailPage({ params }: { params: { id: string } }
               <CardHeader title={t('leads.notes')} />
               <div className="px-5 py-4 text-sm text-gray-700">{student.notes || <span className="text-gray-400">{t('students.info.noNotes')}</span>}</div>
             </Card>
+            {canWrite ? <TelegramLinkCard studentId={student.id} /> : null}
             {canWrite ? (
               <PortalAccessCard
                 studentId={student.id}

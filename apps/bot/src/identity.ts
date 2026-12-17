@@ -6,6 +6,7 @@ import type { BotRole } from './menu';
 
 export interface OrgInfo {
   id: string;
+  slug?: string;
   name: string;
   phone: string | null;
   address: string | null;
@@ -17,7 +18,7 @@ export interface OrgInfo {
 }
 
 const ORG_INFO_SELECT = {
-  id: true, name: true, phone: true, address: true, telegram: true,
+  id: true, slug: true, name: true, phone: true, address: true, telegram: true,
   instagram: true, website: true, timezone: true, currency: true, deletedAt: true,
 } as const;
 
@@ -233,11 +234,27 @@ export async function linkAccount(
 }
 
 /**
+ * Placeholder phone of an account tied by a one-time CRM link (?start=link_<token>) to a
+ * student who has no phone in the CRM. Such an account follows the student row, not a phone.
+ */
+export const LINKED_PHONE_PREFIX = 'link:';
+
+async function resolveLinkedIdentity(account: TelegramAccount): Promise<Identity> {
+  if (!account.phone.startsWith(LINKED_PHONE_PREFIX)) return resolveIdentity(account.organizationId, account.phone);
+  const studentId = account.phone.slice(LINKED_PHONE_PREFIX.length);
+  const student = await prisma.student.findFirst({
+    where: { id: studentId, organizationId: account.organizationId, deletedAt: null, status: { in: ['ACTIVE', 'FROZEN'] } },
+    select: { id: true },
+  });
+  return student ? { role: 'STUDENT', studentId: student.id } : { role: 'LEAD', leadId: null };
+}
+
+/**
  * Re-check the role on every update so CRM changes (lead converted, staff
  * deactivated, teacher removed…) apply immediately. Never creates leads.
  */
 export async function refreshAccount(account: TelegramAccount): Promise<TelegramAccount> {
-  const identity = await resolveIdentity(account.organizationId, account.phone);
+  const identity = await resolveLinkedIdentity(account);
   const next = identityColumns(identity);
   const changed =
     next.role !== account.role ||

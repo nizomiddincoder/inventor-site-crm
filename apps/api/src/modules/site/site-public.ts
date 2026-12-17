@@ -106,7 +106,7 @@ sitePublicRouter.get(
     const [organization, settings, courses] = await Promise.all([
       prisma.organization.findUniqueOrThrow({
         where: { id: org },
-        select: { name: true, logoUrl: true, phone: true, address: true, telegram: true, instagram: true, brandColor: true },
+        select: { name: true, logoUrl: true, phone: true, address: true, telegram: true, instagram: true, brandColor: true, botUsername: true },
       }),
       prisma.siteSettings.findUnique({ where: { organizationId: org } }),
       prisma.course.findMany({

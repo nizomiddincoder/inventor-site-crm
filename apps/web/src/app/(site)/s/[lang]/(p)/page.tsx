@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { LeadForm } from '@/components/public/lead-form';
 import Link from 'next/link';
 import { MapPin, Phone, Send } from 'lucide-react';
 import { absUrl, getBootstrap, getHome, siteOrigin } from '@/lib/site/data';
@@ -177,12 +178,10 @@ export default async function HomePage({ params }: Props) {
       ) : null}
 
       <Section className="pb-20">
-        <div className="grid gap-8 rounded-3xl bg-[color:var(--sp)] p-8 text-white sm:p-12 lg:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-extrabold sm:text-3xl">{t('home.contactUs')}</h2>
-            <p className="mt-3 text-white/85">{t('home.contactText')}</p>
-          </div>
+        <div id="ariza" className="grid scroll-mt-24 gap-8 rounded-3xl bg-[color:var(--sp)] p-6 text-white sm:p-12 lg:grid-cols-2">
           <div className="space-y-3">
+            <h2 className="text-2xl font-extrabold sm:text-3xl">{t('home.contactUs')}</h2>
+            <p className="text-white/85">{t('home.contactText')}</p>
             {tel ? (
               <a href={tel} className="flex items-center gap-3 text-lg font-bold">
                 <Phone className="h-5 w-5" aria-hidden /> {boot.organization.phone}
@@ -199,6 +198,7 @@ export default async function HomePage({ params }: Props) {
               </ButtonA>
             ) : null}
           </div>
+          <LeadForm lang={lang} courses={boot.courses.map((c) => ({ slug: c.slug, name: tx(c, 'name', lang) ?? c.name }))} botUsername={boot.organization.botUsername} />
         </div>
       </Section>
     </>

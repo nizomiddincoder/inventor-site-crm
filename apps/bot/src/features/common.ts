@@ -12,9 +12,11 @@ import {
   type BotRole,
 } from '../menu';
 import { normalizeLeadPhone } from '../leads';
-import { cleanPersonName, clearOnboarding, getOnboarding, parseStartPayload, setOnboarding } from '../onboarding';
+import { cleanPersonName, clearOnboarding, coursePayload, getOnboarding, linkPayload, parseStartPayload, setOnboarding } from '../onboarding';
 import { prisma } from '../db';
-import { sendCourseChoice } from './lead';
+import { langOf, languageKeyboard, sendCourseCard, sendCourseChoice } from './lead';
+import { handleStudentLink } from './link';
+import { LANG_LABEL, allLangs, asLang, tr, type BotLang } from '../i18n';
 import { handleQrScan, isQrPayload } from './attendance';
 import { handleSubscriptionClaim, isSubscriptionClaim } from './paid-channels';
 import { cabinetHint, cabinetKeyboard, webAppEnabled } from '../webapp';
@@ -37,10 +39,7 @@ function welcomeText(ctx: BotContext, role: BotRole): string {
     case 'STUDENT':
       return `Assalomu alaykum, ${name}! Dars jadvalingiz, to'lovlar va davomatni shu yerdan ko'rasiz.\nRol: ${ROLE_LABEL.STUDENT}`;
     default:
-      return (
-        `Assalomu alaykum, ${name}! <b>${org}</b> botiga xush kelibsiz.\n` +
-        "Kurslar bilan tanishing yoki kursga ariza qoldiring — menejerimiz siz bilan bog'lanadi."
-      );
+      return tr(langOf(ctx), 'welcome.lead', { name, org });
   }
 }
 
@@ -94,6 +93,12 @@ export function registerCommon(bot: Bot<BotContext>): void {
   // /start [payload] — payload comes from links like t.me/<bot>?start=reklama1
   // or from an attendance QR (t.me/<bot>?start=a_<lesson>_<exp>_<sig>).
   bot.command('start', async (ctx) => {
+    // One-time CRM link for a student (t.me/<bot>?start=link_<token>).
+    const linkToken = linkPayload(ctx.match);
+    if (linkToken) {
+      await handleStudentLink(ctx, linkToken);
+      return;
+    }
     // Paid channel: link a subscription bought on the website (no phone needed).
     if (isSubscriptionClaim(ctx.match)) {
       await handleSubscriptionClaim(ctx, ctx.match);
@@ -112,6 +117,8 @@ export function registerCommon(bot: Bot<BotContext>): void {
       return;
     }
     const payload = parseStartPayload(ctx.match);
+    // Website course page → t.me/<bot>?start=course_<slug>: the bot opens that course.
+    const courseSlug = coursePayload(payload);
 
     if (ctx.account) {
       const role = ctx.account.role as BotRole;
@@ -127,32 +134,50 @@ export function registerCommon(bot: Bot<BotContext>): void {
           },
         });
       }
-      await ctx.reply(welcomeText(ctx, role), { parse_mode: 'HTML', reply_markup: menuKeyboard(role) });
+      await ctx.reply(welcomeText(ctx, role), { parse_mode: 'HTML', reply_markup: menuKeyboard(role, ctx.account.lang) });
+      if (role === 'LEAD' && courseSlug) await sendCourseCard(ctx, { slug: courseSlug });
       await offerCabinet(ctx, role);
       return;
     }
 
-    // New visitor: step 1 of 3 — name.
-    setOnboarding(ctx.from!.id, { stage: 'name', payload });
-    const suggestion = nameSuggestionKeyboard([ctx.from?.first_name, ctx.from?.last_name].filter(Boolean).join(' '));
-    await ctx.reply(`Assalomu alaykum! <b>${esc(ctx.org.name)}</b> botiga xush kelibsiz.\n\n${ASK_NAME_TEXT}`, {
+    // New visitor: step 1 — language (then name, contact, course).
+    const guess: BotLang = ctx.from?.language_code === 'ru' ? 'ru' : 'uz-latn';
+    setOnboarding(ctx.from!.id, { stage: 'lang', payload, courseSlug: courseSlug ?? undefined, lang: guess });
+    await ctx.reply(`${tr(guess, 'welcome.new', { org: esc(ctx.org.name) })}\n\n${tr(guess, 'lang.ask')}`, {
       parse_mode: 'HTML',
-      reply_markup: suggestion ?? { remove_keyboard: true },
+      reply_markup: languageKeyboard(),
     });
+  });
+
+  // Step 1 answer during sign-up (known accounts: features/lead.ts saves the choice).
+  bot.callbackQuery(/^lang:(uz-latn|uz-cyrl|ru)$/, async (ctx, next) => {
+    if (ctx.account) return next();
+    const lang = ctx.match[1] as BotLang;
+    const state = getOnboarding(ctx.from.id) ?? { stage: 'lang' as const };
+    setOnboarding(ctx.from.id, { ...state, stage: 'name', lang });
+    await ctx.answerCallbackQuery({ text: LANG_LABEL[lang] });
+    await ctx.editMessageText(tr(lang, 'lang.saved')).catch(() => undefined);
+    const suggestion = nameSuggestionKeyboard([ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' '));
+    await ctx.reply(tr(lang, 'ask.name'), { reply_markup: suggestion ?? { remove_keyboard: true } });
   });
 
   // Step 1 answer: the typed name (only while we are waiting for it).
   bot.on('message:text', async (ctx, next) => {
     const state = ctx.account ? undefined : getOnboarding(ctx.from.id);
-    if (!state || state.stage !== 'name') return next();
+    // A name typed instead of picking a language is taken as the name (language stays the guess).
+    if (!state || (state.stage !== 'name' && state.stage !== 'lang')) return next();
+    const lang = asLang(state.lang);
 
     const name = cleanPersonName(ctx.message.text);
     if (!name) {
-      await ctx.reply("Iltimos, ismingizni harflar bilan yozing (2–60 belgi).");
+      await ctx.reply(tr(lang, 'ask.name.bad'));
       return;
     }
     setOnboarding(ctx.from.id, { ...state, stage: 'contact', name });
-    await ctx.reply(askContactText(name), { parse_mode: 'HTML', reply_markup: contactRequestKeyboard() });
+    await ctx.reply(tr(lang, 'ask.contact', { name: esc(name), button: tr(lang, 'btn.contact') }), {
+      parse_mode: 'HTML',
+      reply_markup: contactRequestKeyboard(lang),
+    });
   });
 
   // Step 2: contact shared → link / record the lead → step 3 (course).
@@ -160,13 +185,14 @@ export function registerCommon(bot: Bot<BotContext>): void {
     const contact = ctx.message.contact;
     // Telegram only fills user_id when the user shares their OWN contact card.
     // Forwarded/typed contacts of other people must not grant their role.
+    const state = ctx.from ? getOnboarding(ctx.from.id) : undefined;
+    const lang = asLang(state?.lang ?? ctx.account?.lang);
     if (!ctx.from || contact.user_id !== ctx.from.id) {
-      await ctx.reply(`Iltimos, faqat o'zingizning raqamingizni «${CONTACT_BUTTON}» tugmasi orqali yuboring.`, {
-        reply_markup: contactRequestKeyboard(),
+      await ctx.reply(tr(lang, 'contact.own', { button: tr(lang, 'btn.contact') }), {
+        reply_markup: contactRequestKeyboard(lang),
       });
       return;
     }
-    const state = getOnboarding(ctx.from.id);
     const { account } = await linkAccount(
       ctx.org,
       {
@@ -180,7 +206,8 @@ export function registerCommon(bot: Bot<BotContext>): void {
       { fullName: state?.name, campaign: state?.payload, skipLead: Boolean(state?.pendingQr) }
     );
     clearOnboarding(ctx.from.id);
-    ctx.account = account;
+    ctx.account = account.lang === lang ? account : await prisma.telegramAccount.update({ where: { id: account.id }, data: { lang } });
+    if (account.leadId) await prisma.lead.update({ where: { id: account.leadId }, data: { preferredLang: lang } }).catch(() => undefined);
     const role = account.role as BotRole;
 
     if (role !== 'LEAD') {
@@ -196,8 +223,9 @@ export function registerCommon(bot: Bot<BotContext>): void {
       await handleQrScan(ctx, state.pendingQr);
       return;
     }
-    await ctx.reply("✅ Ma'lumotlaringiz qabul qilindi.", { reply_markup: menuKeyboard('LEAD') });
-    await sendCourseChoice(ctx, 'Qaysi kurs sizni qiziqtiradi?');
+    await ctx.reply(tr(lang, 'contact.ok'), { reply_markup: menuKeyboard('LEAD', lang) });
+    // Came from a course page of the website: show that course with its «apply» button.
+    if (!(state?.courseSlug && (await sendCourseCard(ctx, { slug: state.courseSlug })))) await sendCourseChoice(ctx);
     await offerCabinet(ctx, 'LEAD');
   });
 
@@ -207,16 +235,16 @@ export function registerCommon(bot: Bot<BotContext>): void {
       return;
     }
     const role = ctx.account.role as BotRole;
-    await ctx.reply(`Menyu yangilandi. Rolingiz: <b>${ROLE_LABEL[role]}</b>`, {
+    await ctx.reply(role === 'LEAD' ? tr(langOf(ctx), 'menu.choose') : `Menyu yangilandi. Rolingiz: <b>${ROLE_LABEL[role]}</b>`, {
       parse_mode: 'HTML',
-      reply_markup: menuKeyboard(role),
+      reply_markup: menuKeyboard(role, ctx.account.lang),
     });
     await offerCabinet(ctx, role);
   };
   bot.command('menu', showMenu);
-  bot.hears(BTN.refresh, showMenu);
+  bot.hears([BTN.refresh, ...allLangs('btn.refresh')], showMenu);
 
-  bot.hears(BTN.contact, async (ctx) => {
+  bot.hears([BTN.contact, ...allLangs('btn.info')], async (ctx) => {
     const org = await prisma.organization.findUnique({
       where: { id: ctx.org.id },
       select: { name: true, phone: true, address: true, telegram: true, instagram: true, website: true },
@@ -227,7 +255,7 @@ export function registerCommon(bot: Bot<BotContext>): void {
     if (org?.telegram) lines.push(`✈️ ${esc(org.telegram)}`);
     if (org?.instagram) lines.push(`📷 ${esc(org.instagram)}`);
     if (org?.website) lines.push(`🌐 ${esc(org.website)}`);
-    if (lines.length === 1) lines.push("Aloqa ma'lumotlari hali kiritilmagan.");
+    if (lines.length === 1) lines.push(tr(langOf(ctx), 'info.empty'));
     await ctx.reply(lines.join('\n'), { parse_mode: 'HTML' });
   });
 

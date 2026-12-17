@@ -16,6 +16,7 @@ export interface Organization {
   telegram: string | null;
   instagram: string | null;
   brandColor: string | null;
+  botUsername?: string | null;
 }
 
 export interface Settings {

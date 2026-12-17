@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { ArrowLeft, CalendarClock, ContactRound, MessageSquare, Phone, PhoneCall, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarClock, ContactRound, MessageSquare, MessagesSquare, Phone, PhoneCall, Send, Trash2 } from 'lucide-react';
 import { LEAD_PIPELINE, LeadSource, formatDate, type LeadStatus } from '@edu-crm/shared';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -81,6 +81,8 @@ export function LeadWindow({ id, onClose, onChanged }: { id: string; onClose: ()
   const { data: lead, error, refetch } = useApiQuery<LeadDetail>(`/leads/${id}`, [id]);
   const courses = useApiQuery<CourseOption[]>('/courses?limit=100');
   const managers = useApiQuery<ManagerOption[]>('/users?limit=100');
+  // Telegram / Instagram conversations of this lead (Xabarlar)
+  const convs = useApiQuery<{ items: { id: string; channel: string; unreadCount: number }[] }>(can('inbox.read') ? `/inbox?leadId=${id}` : null, [id]);
   const canWrite = can('leads.write');
 
   const [form, setForm] = useState<ReturnType<typeof formOf> | null>(null);
@@ -245,6 +247,16 @@ export function LeadWindow({ id, onClose, onChanged }: { id: string; onClose: ()
                     {lead.number ? <span className="mr-2 rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-bold tabular-nums text-gray-600">#{lead.number}</span> : null}
                     {lead.fullName}
                   </h2>
+                  {convs.data?.items.length ? (
+                    <Link
+                      href={`/inbox?c=${convs.data.items[0]!.id}`}
+                      title={t('leads.openChat')}
+                      className="relative inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50"
+                    >
+                      <MessagesSquare className="h-4 w-4" /> {t('leads.conversations')}
+                      {convs.data.items.some((c) => c.unreadCount > 0) ? <span className="h-2 w-2 rounded-full bg-red-500" /> : null}
+                    </Link>
+                  ) : null}
                   {can('leads.delete') ? (
                     <button type="button" onClick={() => void remove()} aria-label={t('common.delete')} title={t('common.delete')} className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600">
                       <Trash2 className="h-4 w-4" />
