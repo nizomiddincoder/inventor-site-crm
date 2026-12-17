@@ -140,6 +140,19 @@ const envSchema = z.object({
   REVALIDATE_SECRET: emptyAsUndefined(z.string().min(16)),
   /** Max size of site images (course covers, mentor photos, gallery). */
   SITE_UPLOAD_MAX_MB: emptyAsUndefined(z.coerce.number().int().positive().max(20).default(8)),
+  // ---- Instagram / Meta Graph API (stage 6) — all optional; without them Instagram stays off ----
+  META_APP_ID: emptyAsUndefined(z.string().regex(/^\d+$/, 'META_APP_ID is numeric').optional()),
+  META_APP_SECRET: emptyAsUndefined(z.string().min(16).optional()),
+  META_PAGE_ACCESS_TOKEN: emptyAsUndefined(z.string().min(20).optional()),
+  /** Facebook page linked to the Instagram account (optional; 'me' of the page token is used otherwise). */
+  META_PAGE_ID: emptyAsUndefined(z.string().regex(/^\d+$/).optional()),
+  INSTAGRAM_BUSINESS_ID: emptyAsUndefined(z.string().regex(/^\d+$/, 'INSTAGRAM_BUSINESS_ID is numeric').optional()),
+  META_WEBHOOK_VERIFY_TOKEN: emptyAsUndefined(z.string().min(8).optional()),
+  /** Centre that owns the Instagram account (default: SITE_ORG_SLUG). */
+  META_ORG_SLUG: emptyAsUndefined(z.string().optional()),
+  META_GRAPH_ROOT: emptyAsUndefined(z.string().url().default('https://graph.facebook.com/v21.0')),
+  /** Telegram channel for posts when the post does not name one (numeric id like -100…; the bot must be its admin). */
+  TELEGRAM_CHANNEL_ID: emptyAsUndefined(z.string().regex(/^-?\d+$|^@\w{5,}$/).optional()),
 });
 
 const parsed = envSchema.safeParse(process.env);

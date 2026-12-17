@@ -9,6 +9,7 @@ import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/toast';
 import { PageHeader } from '@/components/layout/page-header';
 import { TabsList } from '@/components/tabs';
+import { InstagramCard } from '@/components/settings/instagram-card';
 import { Button, Card, ErrorState, Field, Input, Skeleton, Textarea } from '@/components/ui';
 import { ImageField, TranslationsEditor, numOrNull, type Translations } from '@/components/site/site-ui';
 
@@ -300,6 +301,9 @@ export default function SiteSettingsPage() {
           </Button>
         </div>
       ) : null}
+      <div className="mt-6">
+        <InstagramCard />
+      </div>
     </div>
   );
 }

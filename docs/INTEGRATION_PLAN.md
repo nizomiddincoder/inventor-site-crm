@@ -140,7 +140,13 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
    - Bot: til tanlash (uz-lotin / uz-kirill / rus, TelegramAccount.lang — qo'shuvchi migratsiya 20261218100000_bot_lang), kurslar CRM'dan jonli (sayt markazida — saytdagi ro'yxat, tarjima, narx faqat ko'rsatilsa, saytga havola), kurs kartasi + «Yozilish», ?start=course_<slug> (saytdagi Telegram tugmasi), ?start=link_<token> (o'quvchini profilga ulash), «Savol yozish».
    - Yozishmalar: lid/o'quvchining botga yozgani Conversation/ConversationMessage ga (message_id bo'yicha idempotent), o'qilmaganlar soni, lid SLA ishga tushadi. CRM «Xabarlar» (/inbox, API /api/inbox): ro'yxat, qidiruv, kanal filtri, javob — bot orqali boradi, holati (yuborildi / yetkazilmadi) saqlanadi, javob lid SLA'sini to'xtatadi. Operator faqat o'z + taqsimlanmagan lidlar suhbatini ko'radi, Rahbarda Inbox yo'q. Lid kartasida «Yozishmalar», o'quvchi profilida «Telegram havola» (bir martalik, 7 kun, faqat sha256 saqlanadi).
    - Testlar: leads-inbox.test.ts (9), bot site-bot.test.ts (4).
-6. Instagram: DM, izohlar, javob, kontent joylash, token kuzatuvi.
+6. ✅ Instagram: DM, izohlar, javob, kontent joylash, token kuzatuvi.
+   - Webhook GET/POST /api/meta/webhook (modules/meta/meta.routes.ts): obuna tekshiruvi (META_WEBHOOK_VERIFY_TOKEN), har bir so'rov X-Hub-Signature-256 (HMAC, META_APP_SECRET, xom body) bilan tekshiriladi, noto'g'ri imzo — 401. Takror yetkazilgan hodisa (mid) qayta yozilmaydi.
+   - Direct: birinchi xabar — Instagram lid (ism/@username Graph'dan), sotuvga Telegram xabari, SLA; xabarda telefon bo'lsa — shu telefondagi lid bilan birlashtiriladi. Izoh: suhbat (har bir asosiy izoh), IG_COMMENT_AUTOREPLY shabloni faol bo'lsa muallifga avtomatik Direct (private reply, bir marta).
+   - Javob CRM «Xabarlar»dan: Direct — 24 soat oynasi ichida (keyin tugma yopiladi, sababi ko'rsatiladi), izohga — ochiq javob.
+   - Kontent: post chop etilganda / rejalashtirilgan vaqtda (lib/post-publisher.ts, har daqiqada) sayt + Telegram kanal (rasm bilan, «Batafsil» havolasi) + Instagram (rasm / karusel / Reels, Content Publishing API). Har kanal holati PostDelivery da (havola, xato, 3 urinish, «Qayta yuborish»). CRM «Sayt → Yangiliklar»: kalendar ko'rinishi, kanal holatlari.
+   - Token kuzatuvi: kuniga 2 marta debug_token + akkaunt tekshiruvi, 7 kun qolganda yoki xatoda Admin/Rahbarga bildirishnoma (kuniga 1 marta). Holat: «Sayt → Sozlamalar» (Instagram kartasi).
+   - Testlar: meta-publish.test.ts (9).
 7. Qayta aloqa: so'rovnomalar, shablonlar, ommaviy xabar (CRM'dan), eslatmalar, marketing hisobotlari.
 8. Testlar, Lighthouse, `docs/DEPLOY.md`, Railway qo'llanmasi.
 

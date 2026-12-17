@@ -8,6 +8,7 @@ import { requirePermission } from '../../middleware/auth';
 import { BadRequestError, ConflictError, NotFoundError } from '../../lib/errors';
 import { logActivity } from '../../lib/audit';
 import { revalidateSite } from '../../lib/site-revalidate';
+import { queueDeliveries, runPublisher } from '../../lib/post-publisher';
 import { intOrNull, line, slug, socials, text, translations, url } from './common';
 
 export const siteContentRouter = Router();
@@ -224,6 +225,10 @@ siteContentRouter.post(
     });
     await logActivity(req.user!, { action: 'site.post.created', entityType: 'Post', entityId: post.id }, req.ip);
     revalidateSite(orgId, [`post:${post.slug}`]);
+    if (post.status === 'PUBLISHED') {
+      await queueDeliveries(post.id);
+      void runPublisher();
+    }
     created(res, post, 'Saved');
   })
 );
@@ -249,7 +254,33 @@ siteContentRouter.patch(
       },
     });
     revalidateSite(orgId, [`post:${updated.slug}`, `post:${p.slug}`]);
+    if (updated.status === 'PUBLISHED') {
+      await queueDeliveries(updated.id);
+      void runPublisher();
+    }
     ok(res, updated, { message: 'Saved' });
+  })
+);
+
+/** Send a failed / not yet sent channel copy again (resets the attempt counter). */
+siteContentRouter.post(
+  '/posts/:id/deliveries/:channel/retry',
+  requirePermission('content.publish'),
+  asyncHandler(async (req, res) => {
+    const orgId = requireOrgId(req.user!, req.query.organizationId);
+    const p = await prisma.post.findFirst({ where: { id: req.params.id, organizationId: orgId, deletedAt: null } });
+    if (!p) throw new NotFoundError('Post not found');
+    if (p.status !== 'PUBLISHED') throw new BadRequestError('Publish the post first');
+    const channel = String(req.params.channel).toUpperCase();
+    if (!['TELEGRAM', 'INSTAGRAM'].includes(channel) || !p.channels.includes(channel)) throw new BadRequestError('Channel is not selected for this post');
+    await prisma.postDelivery.upsert({
+      where: { postId_channel: { postId: p.id, channel } },
+      create: { postId: p.id, channel },
+      update: { status: 'PENDING', attempts: 0, error: null, lockedAt: null },
+    });
+    await runPublisher();
+    const d = await prisma.postDelivery.findUnique({ where: { postId_channel: { postId: p.id, channel } } });
+    ok(res, d);
   })
 );
 

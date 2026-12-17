@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from './middleware/auth';
+import { metaAdminRouter, metaWebhookRouter } from './modules/meta/meta.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { rateLimit } from './lib/rate-limit';
 import { env } from './config/env';
@@ -108,6 +109,8 @@ export function apiRouter(): Router {
   // Public website data (no auth; only the SITE_ORG_SLUG centre's published content).
   router.use('/public/site', sitePublicRouter);
   router.use('/public/leads', publicLeadsRouter);
+  // Instagram webhook (signed by Meta, no login)
+  router.use('/meta', metaWebhookRouter);
 
   // Everything below requires a valid access token.
   router.use(authenticate);
@@ -175,6 +178,7 @@ export function apiRouter(): Router {
   router.use('/staff-documents', staffDocumentsRouter);
   router.use('/site', siteRouter());
   router.use('/inbox', inboxRouter);
+  router.use('/integrations/meta', metaAdminRouter);
 
   return router;
 }
