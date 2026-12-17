@@ -111,7 +111,7 @@ export function Section({ title, action, children, className, id }: { title?: st
       <Container>
         {title ? (
           <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">{title}</h2>
+            <h2 className="max-w-2xl text-2xl font-bold tracking-tight text-gray-900 sm:text-[2rem] sm:leading-tight">{title}</h2>
             {action}
           </div>
         ) : null}
@@ -123,7 +123,7 @@ export function Section({ title, action, children, className, id }: { title?: st
 
 export function PageHero({ title, text, crumbs }: { title: string; text?: string | null; crumbs?: { label: string; href?: string }[] }) {
   return (
-    <div className="border-b border-gray-100 bg-gradient-to-b from-[color:var(--sp-soft)] to-white">
+    <div className="sp-hero border-b border-[color:var(--sp-line)]">
       <Container className="py-10 sm:py-14">
         {crumbs?.length ? <Breadcrumbs items={crumbs} /> : null}
         <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">{title}</h1>
@@ -154,13 +154,20 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
   );
 }
 
+/** Small rounded label above a hero title. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="inline-flex rounded-full border border-[color:var(--sp-line)] bg-white/70 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--sp)]">{children}</p>
+  );
+}
+
 export function ButtonA({ href: to, children, variant = 'primary', className, external }: { href: string; children: ReactNode; variant?: 'primary' | 'outline' | 'light'; className?: string; external?: boolean }) {
   const cls = {
-    primary: 'bg-[color:var(--sp)] text-white hover:brightness-110',
-    outline: 'border border-gray-300 bg-white text-gray-900 hover:border-[color:var(--sp)] hover:text-[color:var(--sp)]',
+    primary: 'sp-shadow bg-[color:var(--sp)] text-white hover:brightness-110',
+    outline: 'border border-[color:var(--sp-line)] bg-white text-gray-900 hover:border-[color:var(--sp)] hover:text-[color:var(--sp)]',
     light: 'bg-white text-gray-900 hover:bg-gray-100',
   }[variant];
-  const base = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition ${cls} ${className ?? ''}`;
+  const base = `inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg px-6 py-2.5 text-sm font-semibold transition ${cls} ${className ?? ''}`;
   if (external || /^(https?:|tel:|mailto:)/.test(to)) {
     return (
       <a href={to} className={base} {...(/^https?:/.test(to) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
@@ -192,9 +199,9 @@ export function CourseCard({ course, lang, t, priority, heading: H = 'h3' }: { c
   return (
     <Link
       href={href(lang, `/kurslar/${course.slug}`)}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+      className="sp-card group flex h-full flex-col overflow-hidden transition hover:-translate-y-1"
     >
-      <div className="relative aspect-[16/9] bg-gradient-to-br from-[color:var(--sp)] to-[color:var(--sa)]">
+      <div className="relative aspect-[16/9] bg-gradient-to-br from-[color:var(--sp)] to-indigo-900">
         {course.imageUrl ? (
           <SiteImage src={course.imageUrl} alt={name} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" priority={priority} />
         ) : (
@@ -244,7 +251,7 @@ export function MentorCard({ mentor, lang, t, heading: H = 'h3' }: { mentor: Men
   const title = tx(mentor, 'title', lang);
   const body = (
     <>
-      <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl bg-gray-100">
+      <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl bg-[color:var(--sp-soft)]">
         {mentor.photoUrl ? (
           <SiteImage src={mentor.photoUrl} alt={name} sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" />
         ) : (
@@ -257,7 +264,7 @@ export function MentorCard({ mentor, lang, t, heading: H = 'h3' }: { mentor: Men
     </>
   );
   return mentor.slug ? (
-    <Link href={href(lang, `/mentorlar/${mentor.slug}`)} className="block rounded-2xl p-2 transition hover:bg-gray-50">
+    <Link href={href(lang, `/mentorlar/${mentor.slug}`)} className="block rounded-2xl p-2 transition hover:bg-[color:var(--sp-tint)]">
       {body}
     </Link>
   ) : (
@@ -269,7 +276,7 @@ export function TestimonialCard({ item, lang }: { item: Testimonial; lang: Publi
   const course = item.course ? tx(item.course, 'name', lang) : null;
   const workplace = tx(item, 'workplace', lang);
   return (
-    <figure className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+    <figure className="sp-card flex h-full flex-col p-6">
       <Quote className="h-6 w-6 text-[color:var(--sp)] opacity-60" aria-hidden />
       {item.rating ? (
         <div className="mt-2 flex gap-0.5 text-amber-400" aria-label={`${item.rating}/5`}>
@@ -301,7 +308,7 @@ export function TestimonialCard({ item, lang }: { item: Testimonial; lang: Publi
 /** FAQ as native <details> — works without JavaScript. */
 export function FaqList({ items, lang }: { items: Faq[]; lang: PublicLang }) {
   return (
-    <div className="divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white">
+    <div className="sp-card divide-y divide-[color:var(--sp-line)]">
       {items.map((f) => (
         <details key={f.id} className="group p-5 [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold text-gray-900">
@@ -333,7 +340,7 @@ export function PostCard({ post, lang, t, heading: H = 'h3' }: { post: PostCardD
   const title = tx(post, 'title', lang) ?? post.title;
   const img = post.images[0];
   return (
-    <Link href={href(lang, `/yangiliklar/${post.slug}`)} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-lg">
+    <Link href={href(lang, `/yangiliklar/${post.slug}`)} className="sp-card group flex h-full flex-col overflow-hidden transition hover:-translate-y-1">
       <div className="relative aspect-[16/9] bg-gray-100">
         {img ? <SiteImage src={img} alt={title} sizes="(max-width: 640px) 100vw, 33vw" className="object-cover" /> : null}
       </div>

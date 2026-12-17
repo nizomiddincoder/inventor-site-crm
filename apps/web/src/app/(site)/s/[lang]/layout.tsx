@@ -34,7 +34,7 @@ export default async function SiteRootLayout({ children, params }: { children: R
   // No site configured on this deployment (SITE_ORG_SLUG): the address opens the CRM, as before.
   if (!boot) redirect('/login');
   const t = getT(lang);
-  const primary = [boot.settings.primaryColor, boot.organization.brandColor].find((c) => c && HEX.test(c)) ?? '#1d4ed8';
+  const primary = [boot.settings.primaryColor, boot.organization.brandColor].find((c) => c && HEX.test(c)) ?? '#6c47ff';
   const accent = boot.settings.accentColor && HEX.test(boot.settings.accentColor) ? boot.settings.accentColor : '#f59e0b';
   return (
     <html lang={HTML_LANG[lang]} className={sans.variable}>

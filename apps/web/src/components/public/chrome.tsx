@@ -29,7 +29,7 @@ function Logo({ boot, lang }: { boot: Bootstrap; lang: PublicLang }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={boot.organization.logoUrl} alt="" width={40} height={40} className="h-10 w-10 rounded-xl object-contain" />
       ) : (
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--sp)] text-lg font-extrabold text-white">{name.slice(0, 1)}</span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[color:var(--sp)] to-indigo-900 text-lg font-extrabold text-white">{name.slice(0, 1)}</span>
       )}
       <span className="max-w-[160px] text-base font-extrabold leading-tight text-gray-900 sm:max-w-none">{name}</span>
     </Link>
@@ -40,17 +40,17 @@ export function SiteHeader({ boot, lang, t, login }: { boot: Bootstrap; lang: Pu
   const phone = boot.organization.phone;
   const items = navItems(lang, t);
   return (
-    <header className="sticky top-0 z-40 border-b border-gray-100 bg-white lg:bg-white/90 lg:backdrop-blur">
-      <Container className="flex h-16 items-center gap-4">
+    <header className="sticky top-0 z-40 border-b border-[color:var(--sp-line)] bg-white">
+      <Container className="flex h-[72px] items-center gap-4">
         <Logo boot={boot} lang={lang} />
-        <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Asosiy">
+        <nav className="mx-auto hidden items-center gap-1 lg:flex" aria-label="Asosiy">
           {items.map((i) => (
-            <Link key={i.to} href={i.to} className="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+            <Link key={i.to} href={i.to} className="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:text-[color:var(--sp)]">
               {i.label}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 lg:ml-0">
           {phone ? (
             <a href={telHref(phone)} className="hidden items-center gap-1.5 text-sm font-semibold text-gray-900 xl:flex">
               <Phone className="h-4 w-4 text-[color:var(--sp)]" aria-hidden /> {phone}
@@ -59,7 +59,7 @@ export function SiteHeader({ boot, lang, t, login }: { boot: Bootstrap; lang: Pu
           <div className="hidden sm:block">
             <LangSwitcher lang={lang} />
           </div>
-          <a href={login} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gray-900 px-4 text-sm font-semibold text-white hover:bg-gray-700">
+          <a href={login} className="sp-shadow inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[color:var(--sp)] px-5 text-sm font-semibold text-white transition hover:brightness-110">
             <LogIn className="h-4 w-4" aria-hidden /> {t('nav.login')}
           </a>
           {/* mobile menu: <details> needs no JavaScript */}
@@ -111,7 +111,7 @@ export function SiteFooter({ boot, lang, t }: { boot: Bootstrap; lang: PublicLan
   const address = tx({ address: boot.organization.address, translations: boot.settings.translations }, 'address', lang);
   const workHours = tx(boot.settings, 'workHours', lang);
   return (
-    <footer className="bg-gray-950 pb-24 pt-12 text-gray-300 lg:pb-12" style={{ backgroundColor: '#0b1020' }}>
+    <footer className="bg-gray-950 pb-24 pt-12 text-gray-300 lg:pb-12" style={{ backgroundColor: '#15112b' }}>
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 md:grid-cols-3">
         <div>
           <p className="text-lg font-extrabold text-white">{name}</p>

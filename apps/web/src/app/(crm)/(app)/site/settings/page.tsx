@@ -39,6 +39,7 @@ interface Settings {
   seoTitle: string | null;
   seoDescription: string | null;
   ogImageUrl: string | null;
+  heroImageUrl: string | null;
   translations: Translations;
 }
 
@@ -107,6 +108,7 @@ export default function SiteSettingsPage() {
           seoTitle: form.seoTitle,
           seoDescription: form.seoDescription,
           ogImageUrl: form.ogImageUrl,
+          heroImageUrl: form.heroImageUrl,
           translations: form.translations,
         });
         toast.success(tMsg(res.message));
@@ -152,6 +154,7 @@ export default function SiteSettingsPage() {
             <Field label={t('site.settings.heroSubtitle')}>
               <Textarea rows={2} value={form.heroSubtitle ?? ''} onChange={(e) => set('heroSubtitle', e.target.value)} />
             </Field>
+            <ImageField label={t('site.settings.heroImage')} value={form.heroImageUrl} onChange={(v) => set('heroImageUrl', v)} hint={t('site.settings.heroImageHint')} />
             <div className="grid gap-4 md:grid-cols-3">
               <Field label={t('site.settings.heroCta')}>
                 <Input value={form.heroCta ?? ''} onChange={(e) => set('heroCta', e.target.value)} placeholder="Bepul konsultatsiya" />

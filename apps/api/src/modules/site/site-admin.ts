@@ -120,6 +120,7 @@ const settingsSchema = z.object({
   seoTitle: text(160),
   seoDescription: text(320),
   ogImageUrl: url,
+  heroImageUrl: url,
   translations,
 });
 

@@ -39,6 +39,7 @@ export interface Settings {
   seoTitle?: string | null;
   seoDescription?: string | null;
   ogImageUrl?: string | null;
+  heroImageUrl?: string | null;
   translations?: Tr;
 }
 

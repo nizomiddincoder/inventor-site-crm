@@ -1718,6 +1718,7 @@ model SiteSettings {
   seoTitle       String?
   seoDescription String?
   ogImageUrl     String?
+  heroImageUrl   String?
   translations   Json?
   updatedAt      DateTime     @updatedAt
 }
