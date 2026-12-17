@@ -24,6 +24,8 @@ const prisma = new PrismaClient();
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const CREATE_ORG = args.includes('--create-org');
+/** First start on an empty database: set the centre up once, never touch it again. */
+const IF_MISSING = args.includes('--if-missing');
 const orgArg = args.includes('--org') ? args[args.indexOf('--org') + 1] : undefined;
 
 class DryRunRollback extends Error {}
@@ -304,6 +306,13 @@ async function seedCourse(tx: Tx, orgId: string, c: SeedCourse, position: number
 }
 
 async function main() {
+  if (IF_MISSING) {
+    const slug = orgArg ?? process.env.SITE_ORG_SLUG ?? 'inventor';
+    if (await prisma.organization.findUnique({ where: { slug }, select: { id: true } })) {
+      console.log(`Site seed: organization "${slug}" already exists - skipped`);
+      return;
+    }
+  }
   console.log(`Site seed${DRY_RUN ? ' (DRY RUN — nothing is saved)' : ''}`);
   try {
     await prisma.$transaction(

@@ -17,9 +17,19 @@ if [ "$BOT_PORT" = "$WEB_PORT" ] || [ "$BOT_PORT" = "$API_PORT" ]; then
   BOT_PORT=$((API_PORT + 100))
 fi
 
+# The centre this deployment serves: the public site at / and the CRM behind "Kirish".
+export SITE_ORG_SLUG="${SITE_ORG_SLUG:-inventor}"
+# First admin (SEED_ADMIN_EMAIL/PASSWORD) goes into the same centre.
+export SEED_ORG_SLUG="${SEED_ORG_SLUG:-$SITE_ORG_SLUG}"
+
 cd /app/apps/api
 echo "[start-all] prisma migrate deploy"
 npx prisma migrate deploy
+
+# Empty database (first start): create the centre with its courses, mentors and site texts.
+# Does nothing once the centre exists, so edits made in the CRM are never overwritten.
+echo "[start-all] site setup (first start only)"
+npx tsx prisma/seed-site.ts --create-org --if-missing || echo "[start-all] site setup failed - continuing"
 
 # Public site starting content (courses, programs, mentors, contacts). Safe on real data: it only
 # fills empty fields and never deletes. Turn SITE_SEED=true on for one deploy, then off again.
