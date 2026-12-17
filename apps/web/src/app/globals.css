@@ -1,0 +1,352 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colour tokens (light + .dark) are generated in tailwind.config.ts. */
+
+* {
+  border-color: rgb(var(--c-gray-200));
+}
+
+/* Night edges and inner tints, and how far the sky pictures are turned; the centre's colour changes them. */
+:root {
+  --edge: 165 180 255;
+  --tint: 120 140 255;
+  --sky-turn: 0deg;
+  --sky-night-turn: 0deg;
+  --sky-sat: 1;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  @apply text-gray-900;
+  letter-spacing: -0.005em;
+  background: transparent;
+}
+html {
+  background: rgb(var(--page));
+}
+/* the sky is a layer of its own, so its colour can follow the centre's */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('/login-sky.webp') center bottom / cover no-repeat;
+  filter: hue-rotate(var(--sky-turn)) saturate(var(--sky-sat));
+  pointer-events: none;
+}
+
+/* Smooth theme switch (only colours, not layout). */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease, fill 0.25s ease !important;
+}
+
+/* Thin scrollbars (page, sidebar, tables, modals) */
+* {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgb(var(--c-gray-300)) transparent;
+}
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-gray-300;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-400;
+}
+
+/* Focus visibility for keyboard users */
+:focus-visible {
+  @apply outline-none ring-2 ring-brand-500/60 ring-offset-1 ring-offset-card;
+}
+
+/* Number inputs without spinners */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+/* Diagonal hatch used by the dashboard bar chart (reference design). */
+.hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(255 255 255 / 0.22) 0 2px,
+    transparent 2px 7px
+  );
+}
+
+/* Native date/time pickers follow the theme. */
+.dark input[type='date']::-webkit-calendar-picker-indicator,
+.dark input[type='time']::-webkit-calendar-picker-indicator,
+.dark input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
+
+/* ───────── Frosted panels: milky white, a hairline edge, hardly any shadow ───────── */
+.shadow-card[class*='bg-card'] {
+  background-color: rgb(var(--card) / 0.55);
+  border-color: rgb(255 255 255 / 0.6);
+  -webkit-backdrop-filter: blur(44px) saturate(150%);
+  backdrop-filter: blur(44px) saturate(150%);
+}
+
+/* ───────── Dark: midnight glass boxes over the night sky, hairline edges, a top highlight, violet glow ───────── */
+/* the night sky: stars over dark clouds, softly out of focus so the glass boxes read well */
+html.dark body::before {
+  /* past the edges, so the blur leaves no pale rim */
+  inset: -48px;
+  background-image: url('/login-sky-night.webp');
+  filter: blur(14px) brightness(0.6) saturate(110%) hue-rotate(var(--sky-night-turn)) saturate(var(--sky-sat));
+}
+.dark .shadow-card[class*='bg-card'] {
+  background-color: rgb(var(--card) / 0.32);
+  border-color: rgb(var(--edge) / 0.15);
+  -webkit-backdrop-filter: blur(48px) saturate(180%);
+  backdrop-filter: blur(48px) saturate(180%);
+}
+/* boxes inside a box stand one step lighter */
+.dark .shadow-card .bg-card {
+  background-color: rgb(var(--tint) / 0.07);
+  border-color: rgb(var(--edge) / 0.11);
+}
+.dark aside {
+  background-color: rgb(var(--page) / 0.36);
+  border-color: rgb(var(--edge) / 0.12);
+  -webkit-backdrop-filter: blur(48px) saturate(180%);
+  backdrop-filter: blur(48px) saturate(180%);
+}
+/* solid buttons glow in their own colour */
+.dark .bg-primary:not(.nav-active) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 8px 22px -10px rgb(var(--primary) / 0.9);
+}
+/* the chosen view of a switch is a quiet raised grey */
+.dark [role='tab'][aria-selected='true'],
+.dark .seg-active {
+  background-color: rgb(var(--c-gray-200));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+/* icons sit in tinted rounded squares */
+.dark .icon-chip {
+  border-radius: 0.5rem;
+  border-color: transparent !important;
+  background-color: color-mix(in srgb, currentColor 17%, transparent);
+}
+
+/* white hairlines of the light theme turn into faint ones */
+.dark [class*='border-white/'] {
+  border-color: rgb(255 255 255 / 0.09);
+}
+
+/* ───────── Cards have no outline: a soft shadow lifts them instead ───────── */
+:root {
+  --box-shadow: 0 12px 28px -14px rgb(20 50 100 / 0.28), 0 3px 10px -4px rgb(20 50 100 / 0.14);
+}
+.dark {
+  --box-shadow: 0 18px 36px -16px rgb(0 0 0 / 0.95), 0 4px 12px -4px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+/* panels, list rows, pipeline and room cards (a highlight set in code still shows) */
+:root .shadow-card[class*='bg-card']:not(:focus-visible),
+:root :not(input, select, textarea)[class~='border']:is([class*='rounded-2xl'], [class*='rounded-3xl']):not(.border-dashed, :focus-visible, [class*='ring-2']),
+:root :not(input, select, textarea, button, a)[class~='border'][class*='rounded-xl'][class*='bg-card']:not(.border-dashed, [class*='ring-2']) {
+  border-color: transparent;
+  box-shadow: var(--box-shadow);
+}
+/* dialogs and pop-ups keep their deeper shadow */
+:root [class~='border'].shadow-popover {
+  border-color: transparent;
+  box-shadow: var(--shadow-popover);
+}
+
+/* ───────── Gradient blur: a box is deeply frosted at its top and clears towards the bottom ───────── */
+:where(.shadow-card[class*='bg-card']) {
+  position: relative;
+}
+html:root .shadow-card[class*='bg-card']:not(input, select, textarea) {
+  isolation: isolate;
+  /* the blur sits on the two layers below; on the box itself it would cut them off from the sky */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: transparent;
+  background-image: linear-gradient(175deg, rgb(var(--card) / 0.72), rgb(var(--card) / 0.3));
+}
+html.dark .shadow-card[class*='bg-card']:not(input, select, textarea) {
+  background-image: linear-gradient(175deg, rgb(var(--card) / 0.6), rgb(var(--card) / 0.14));
+}
+.shadow-card[class*='bg-card']:not(input, select, textarea)::before,
+.shadow-card[class*='bg-card']:not(input, select, textarea)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* the deep blur, fading out downwards… */
+.shadow-card[class*='bg-card']:not(input, select, textarea)::before {
+  -webkit-backdrop-filter: blur(48px) saturate(180%);
+  backdrop-filter: blur(48px) saturate(180%);
+  -webkit-mask-image: linear-gradient(180deg, #000 15%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 15%, transparent 92%);
+}
+/* …over a light one that takes its place */
+.shadow-card[class*='bg-card']:not(input, select, textarea)::after {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(0deg, #000 30%, transparent);
+  mask-image: linear-gradient(0deg, #000 30%, transparent);
+}
+
+/* ───────── A card with a colour of its own (--stage) lights up in it under the pointer ───────── */
+.lead-card,
+.row-card {
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.lead-card:hover:not([class*='ring-2']),
+.row-card:hover {
+  border-color: var(--stage) !important;
+  box-shadow: 0 0 0 1px var(--stage), 0 0 20px -2px color-mix(in srgb, var(--stage) 60%, transparent), var(--box-shadow) !important;
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lead-card:hover,
+  .row-card:hover {
+    transform: none;
+  }
+}
+
+/* ───────── The foot of the sidebar: the menu slides under a blur that thickens downwards ───────── */
+.side-foot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(var(--card) / 0.65) 55%, rgb(var(--card) / 0.85));
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 45%);
+  mask-image: linear-gradient(180deg, transparent, #000 45%);
+}
+.dark .side-foot::before {
+  background: linear-gradient(180deg, transparent, rgb(var(--page) / 0.7) 55%, rgb(var(--page) / 0.88));
+}
+
+/*
+ * Drop-down lists in the app's style, for every <select> in the app.
+ * "base-select" lets the open list be styled; browsers without it (Firefox,
+ * Safari) keep their own list.
+ */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 0;
+    padding-right: 0.75rem !important;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  /* the arrow turns over while the list is open */
+  select::picker-icon {
+    content: '';
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-top: -0.2rem;
+    border: solid rgb(var(--c-gray-500));
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+  select:open::picker-icon {
+    margin-top: 0.2rem;
+    transform: rotate(225deg);
+  }
+
+  select::picker(select) {
+    min-width: anchor-size(width);
+    max-height: min(20rem, 60vh);
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    overflow-y: auto;
+    border: 1px solid rgb(var(--c-gray-200));
+    border-radius: 0.5rem;
+    background: rgb(var(--card) / 0.96);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: 0 18px 40px -14px rgb(30 40 70 / 0.3);
+  }
+
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.65rem;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgb(var(--c-gray-800));
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+  }
+  select option + option {
+    margin-top: 2px;
+  }
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background: rgb(var(--primary) / 0.08);
+    box-shadow: none;
+  }
+  select:not([multiple]):not([size]) option:checked {
+    background: rgb(var(--primary));
+    color: rgb(var(--primary-fg));
+    font-weight: 600;
+  }
+  /* the tick of the chosen line goes to its end */
+  select option::checkmark {
+    order: 1;
+    content: '✓';
+    font-size: 12px;
+  }
+  select option:not(:checked)::checkmark {
+    visibility: hidden;
+  }
+}

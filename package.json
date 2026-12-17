@@ -1,0 +1,27 @@
+{
+  "name": "edu-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant CRM SaaS for education centers",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n shared,api,web -c blue,green,magenta \"npm run dev -w @edu-crm/shared\" \"npm run dev -w @edu-crm/api\" \"npm run dev -w @edu-crm/web\"",
+    "build": "npm run build -w @edu-crm/shared && npm run build -w @edu-crm/api && npm run build -w @edu-crm/web",
+    "test": "npm run test -w @edu-crm/api",
+    "db:migrate": "npm run db:migrate -w @edu-crm/api",
+    "db:deploy": "npm run db:deploy -w @edu-crm/api",
+    "db:seed": "npm run db:seed -w @edu-crm/api",
+    "db:studio": "npm run db:studio -w @edu-crm/api",
+    "start:api": "npm run start -w @edu-crm/api",
+    "start:web": "npm run start -w @edu-crm/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

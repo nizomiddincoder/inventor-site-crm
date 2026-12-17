@@ -1,0 +1,133 @@
+# Full stack with Docker Compose: PostgreSQL + API + Web + Telegram bot.
+# Secrets come from the `.env` file next to this file (copy .env.example → .env);
+# Compose reads it automatically for the ${...} variables below.
+#
+#   docker compose up -d --build      # start / update everything
+#   docker compose logs -f bot        # follow bot logs
+#
+# `restart: unless-stopped` + the Docker service enabled at boot = every
+# container comes back automatically after a server reboot or a crash.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: edu_crm
+    # Bound to localhost only — never expose the database to the internet.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d edu_crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/edu_crm?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      COOKIE_SAMESITE: lax
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # ManyChat webhook (disabled while LEAD_WEBHOOK_SECRET is empty)
+      LEAD_WEBHOOK_SECRET: ${LEAD_WEBHOOK_SECRET:-}
+      LEAD_WEBHOOK_ORG_SLUG: ${BOT_ORG_SLUG:-}
+      TELEGRAM_BOT_TOKEN: ${BOT_TOKEN:-}
+      TELEGRAM_LEADS_CHAT_ID: ${TELEGRAM_LEADS_CHAT_ID:-}
+      TELEGRAM_API_ROOT: ${BOT_API_ROOT:-https://api.telegram.org}
+      # Paid channel webhook (website → API)
+      PAID_CHANNEL_WEBHOOK_SECRET: ${PAID_CHANNEL_WEBHOOK_SECRET:-}
+      TELEGRAM_BOT_USERNAME: ${BOT_USERNAME:-}
+    command: sh -c "npx prisma migrate deploy && node dist/src/server.js"
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - uploads:/app/apps/api/uploads
+      # Private chat attachments (PRIVATE_DIR) — never served publicly
+      - private-files:/app/apps/api/private-files
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      API_URL: http://api:4000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      - api
+
+  bot:
+    build:
+      context: .
+      target: bot
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+      BOT_ORG_SLUG: ${BOT_ORG_SLUG:?Set BOT_ORG_SLUG in .env}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/edu_crm?schema=public
+      LOG_LEVEL: ${BOT_LOG_LEVEL:-info}
+      LEAD_SLA_MINUTES: ${LEAD_SLA_MINUTES:-15}
+      LEAD_SLA_WORK_HOURS: ${LEAD_SLA_WORK_HOURS:-}
+      CRM_URL: ${FRONTEND_URL:-}
+      REMINDERS_ENABLED: ${REMINDERS_ENABLED:-true}
+      REMINDER_MORNING_TIME: ${REMINDER_MORNING_TIME:-08:00}
+      REMINDER_BEFORE_MINUTES: ${REMINDER_BEFORE_MINUTES:-60}
+      ATTENDANCE_QR_MINUTES: ${ATTENDANCE_QR_MINUTES:-15}
+      BROADCAST_RATE_PER_SECOND: ${BROADCAST_RATE_PER_SECOND:-25}
+      PAID_CHANNEL_SITE_URL: ${PAID_CHANNEL_SITE_URL:-}
+      PAID_CHANNEL_AUDIT_TIME: ${PAID_CHANNEL_AUDIT_TIME:-08:00}
+      PAID_CHANNEL_NOTIFY_HOURS: ${PAID_CHANNEL_NOTIFY_HOURS:-09:00-21:00}
+      PAYMENT_REMINDERS_ENABLED: ${PAYMENT_REMINDERS_ENABLED:-true}
+      PAYMENT_REMINDER_TIME: ${PAYMENT_REMINDER_TIME:-10:00}
+      DEBTORS_REPORT_WEEKDAY: ${DEBTORS_REPORT_WEEKDAY:-1}
+      DEBTORS_REPORT_TIME: ${DEBTORS_REPORT_TIME:-09:00}
+      QUIZ_PASS_PERCENT: ${QUIZ_PASS_PERCENT:-60}
+      QUIZ_DEADLINE_HOURS: ${QUIZ_DEADLINE_HOURS:-48}
+      # Local Bot API Server (optional, see LOCAL-BOT-API.md)
+      BOT_API_ROOT: ${BOT_API_ROOT:-}
+      TELEGRAM_LEADS_CHAT_ID: ${TELEGRAM_LEADS_CHAT_ID:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # The API container applies migrations (TelegramAccount table) on start.
+      api:
+        condition: service_started
+
+  # Optional Local Bot API Server — large file uploads/downloads (LOCAL-BOT-API.md).
+  # Starts only with:  docker compose --profile local-bot-api up -d
+  telegram-bot-api:
+    image: aiogram/telegram-bot-api:latest
+    profiles: ["local-bot-api"]
+    restart: unless-stopped
+    environment:
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:-}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:-}
+      TELEGRAM_LOCAL: "1"
+    volumes:
+      - tg-bot-api:/var/lib/telegram-bot-api
+    # No published port: only the bot and api containers talk to it (http://telegram-bot-api:8081).
+
+volumes:
+  pgdata:
+  uploads:
+  private-files:
+  tg-bot-api:

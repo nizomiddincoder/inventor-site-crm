@@ -1,0 +1,1584 @@
+// EduCRM — multi-tenant education center CRM
+// Every organization-scoped model carries organizationId with an index
+// so tenant isolation can be enforced on every query.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── Tenancy & users ───────────────────────────────
+
+model Organization {
+  id                   String                @id @default(cuid())
+  name                 String
+  slug                 String                @unique
+  logoUrl              String?
+  /// Dastur asosiy rangi ("#rrggbb"); null = standart yalpiz-yashil
+  brandColor           String?
+  phone                String?
+  address              String?
+  telegram             String?
+  instagram            String?
+  website              String?
+  currency             String                @default("UZS")
+  timezone             String                @default("Asia/Tashkent")
+  /// Working hours + average lesson length — used to work out how many students / groups the centre can hold.
+  /// Teacher specialities the centre added to the selection list.
+  specializations String[] @default([])
+  workStart            String                @default("09:00")
+  workEnd              String                @default("21:00")
+  lessonMinutes        Int                   @default(120)
+  // SaaS readiness: plan/billing fields for future subscription system
+  plan                 Plan                  @default(FREE)
+  planStatus           OrgStatus             @default(TRIAL)
+  trialStartsAt        DateTime?
+  trialEndsAt          DateTime?
+  /// Coin rules (lib/coins.ts → CoinSettings); null = defaults
+  coinSettings         Json?
+  /// Tarif (null = eski/cheklovsiz markaz). TRIAL davrida barcha funksiyalar ochiq.
+  tariffId             String?
+  tariff               Tariff?               @relation(fields: [tariffId], references: [id], onDelete: SetNull)
+  /// Obuna tugash sanasi (ACTIVE uchun); null = muddatsiz (umrbod).
+  subscriptionEndsAt   DateTime?
+  subscriptionPayments SubscriptionPayment[]
+  /// Markazning o'z Telegram boti. Token AES-256-GCM bilan shifrlangan (lib/bot-token.ts), API javoblarida qaytmaydi.
+  botToken             String?
+  botUsername          String?
+  /// Telegram bot id (token boshidagi raqam) — bitta bot ikki markazga ulanmaydi.
+  botTelegramId        String?               @unique
+  botStatus            BotStatus             @default(NONE)
+  botError             String?
+  botUpdatedAt         DateTime?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  deletedAt            DateTime?
+
+  users             User[]
+  leads             Lead[]
+  students          Student[]
+  studentNotes      StudentNote[]
+  courses           Course[]
+  groups            Group[]
+  enrollments       Enrollment[]
+  teachers          Teacher[]
+  rooms             Room[]
+  lessons           Lesson[]
+  attendances       Attendance[]
+  payments          Payment[]
+  notifications     Notification[]
+  leadActivities    LeadActivity[]
+  activityLogs      ActivityLog[]
+  telegramAccounts  TelegramAccount[]
+  broadcasts        Broadcast[]
+  broadcastChannels BroadcastChannel[]
+  lessonMaterials   LessonMaterial[]
+  quizzes           Quiz[]
+  quizAttempts      QuizAttempt[]
+  paymentRequests   PaymentRequest[]
+  paidChannels      PaidChannel[]
+  branches          Branch[]
+  expenses          Expense[]
+  expenseCategories ExpenseCategory[]
+  incomes           Income[]
+  chatConversations ChatConversation[]
+  coinTransactions  CoinTransaction[]
+  coinRewards       CoinReward[]
+  coinRedemptions   CoinRedemption[]
+  telegramLoginRequests TelegramLoginRequest[]
+
+  @@index([createdAt])
+}
+
+model User {
+  staffDocuments StaffDocument[]
+  id             String        @id @default(cuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  fullName       String
+  email          String        @unique
+  phone          String?
+  passwordHash   String
+  /// Admin bergan parol, AES-256-GCM bilan shifrlangan (lib/password-vault.ts) — faqat `users.passwords`
+  /// (Super admin) ko'radi. Foydalanuvchi parolini o'zi almashtirsa — null.
+  passwordEnc    String?
+  /// Xodimning o'z rasmi (/uploads/...)
+  avatarUrl      String?
+  role           Role          @default(MANAGER)
+  status         UserStatus    @default(ACTIVE)
+  lastLoginAt    DateTime?
+  /// When the user (or a reset) last changed the password themselves.
+  passwordChangedAt DateTime?
+  /// Two-factor (TOTP): secret encrypted (lib/password-vault); enabled once totpEnabledAt is set.
+  totpSecretEnc  String?
+  totpEnabledAt  DateTime?
+  /// Last accepted 30 s step - a code cannot be used twice.
+  totpLastStep   Int?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  recoveryCodes           RecoveryCode[]
+  refreshTokens           RefreshToken[]
+  notifications           Notification[]
+  activityLogs            ActivityLog[]
+  assignedLeads           Lead[]            @relation("LeadAssignee")
+  leadActivities          LeadActivity[]
+  teacherProfile          Teacher?
+  studentNotes            StudentNote[]
+  payments                Payment[]         @relation("PaymentCreator")
+  telegramAccounts        TelegramAccount[]
+  reviewedPaymentRequests PaymentRequest[]  @relation("PaymentRequestReviewer")
+  /// Branches this staff member works in. Empty = not restricted (whole organization).
+  branches                UserBranch[]
+  /// STUDENT role: the student this login belongs to (student cabinet).
+  studentId               String?           @unique
+  student                 Student?          @relation("StudentLogin", fields: [studentId], references: [id])
+  /// GUEST role: the lead this login belongs to (guest cabinet, created from the Telegram bot).
+  leadId                  String?           @unique
+  lead                    Lead?             @relation("LeadLogin", fields: [leadId], references: [id])
+  createdExpenses         Expense[]         @relation("ExpenseCreator")
+  createdIncomes          Income[]          @relation("IncomeCreator")
+  chatMemberships         ChatMember[]
+  chatMessages            ChatMessage[]
+  receivedExpenses        Expense[]         @relation("ExpensePayee")
+
+  @@index([organizationId, role])
+  @@index([organizationId, status])
+}
+
+enum Role {
+  SUPER_ADMIN
+  ORG_ADMIN
+  MANAGER // shown as "Admin" (branch administrator)
+  TEACHER
+  CASHIER // legacy: same rights as OPERATOR, no longer assignable
+  OPERATOR
+  CALL_CENTER // legacy: merged into OPERATOR, no longer assignable
+  STUDENT
+  GUEST // lead signed in from the Telegram bot: courses + applications
+}
+
+model UserBranch {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, branchId])
+  @@index([branchId])
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  /// One device sign-in = one session. Refresh rotates the token but keeps the sessionId.
+  sessionId  String
+  /// When the session began (first sign-in), kept across refreshes.
+  startedAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  /// password | 2fa | telegram | telegram-webapp | signup
+  via        String?
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([sessionId])
+}
+
+/// One-time recovery code for two-factor sign-in (stored as a hash, shown once).
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ─────────────────────────────── CRM / Leads ───────────────────────────────
+
+model Lead {
+  id                    String       @id @default(cuid())
+  organizationId        String
+  organization          Organization @relation(fields: [organizationId], references: [id])
+  fullName              String
+  phone                 String
+  telegramUsername      String?
+  region                String?
+  /// Agreed price of this deal; the course price is used while empty.
+  amount                Decimal?     @db.Decimal(14, 2)
+  courseId              String?
+  course                Course?      @relation(fields: [courseId], references: [id])
+  source                LeadSource   @default(OTHER)
+  campaign              String? // ad campaign name (ManyChat webhook)
+  status                LeadStatus   @default(NEW)
+  assignedToId          String?
+  assignedTo            User?        @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  lostReason            String?
+  notes                 String?
+  lastContactAt         DateTime?
+  nextContactAt         DateTime?
+  // Response SLA for inbound leads (Telegram bot / ManyChat): set when the
+  // lead writes in, cleared by the bot's SLA checker once staff respond.
+  awaitingResponseSince DateTime?
+  slaAlertedAt          DateTime?
+  convertedStudentId    String?      @unique
+  branchId              String?
+  branch                Branch?      @relation(fields: [branchId], references: [id])
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  deletedAt             DateTime?
+
+  activities       LeadActivity[]
+  telegramAccounts TelegramAccount[]
+  login            User?             @relation("LeadLogin")
+
+  @@index([organizationId, status])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, assignedToId])
+  @@index([organizationId, awaitingResponseSince])
+  @@index([organizationId, branchId])
+  @@index([phone])
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  TRIAL
+  NEGOTIATION
+  ENROLLED
+  LOST
+}
+
+enum LeadSource {
+  INSTAGRAM
+  TELEGRAM
+  WEBSITE
+  REFERRAL
+  WALK_IN
+  PHONE
+  ADVERTISEMENT
+  OTHER
+}
+
+model LeadActivity {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  leadId         String
+  lead           Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?            @relation(fields: [userId], references: [id])
+  type           LeadActivityType @default(NOTE)
+  message        String
+  fromStatus     LeadStatus?
+  toStatus       LeadStatus?
+  createdAt      DateTime         @default(now())
+
+  @@index([leadId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+enum LeadActivityType {
+  CREATED
+  NOTE
+  /// What the client wrote (bot) or said (recorded by staff).
+  CLIENT
+  CALL
+  STATUS_CHANGE
+  CONVERTED
+}
+
+// ─────────────────────────────── Students & enrollment ───────────────────────────────
+
+model Student {
+  id                  String        @id @default(cuid())
+  organizationId      String
+  organization        Organization  @relation(fields: [organizationId], references: [id])
+  fullName            String
+  phone               String
+  phone2              String?
+  dob                 DateTime?
+  gender              Gender?
+  address             String?
+  telegram            String?
+  parentName          String?
+  parentPhone         String?
+  emergencyContact    String?
+  notes               String?
+  avatarUrl           String?
+  status              StudentStatus @default(ACTIVE)
+  convertedFromLeadId String?       @unique
+  branchId            String?
+  branch              Branch?       @relation(fields: [branchId], references: [id])
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  deletedAt           DateTime?
+
+  enrollments      Enrollment[]
+  studentNotes     StudentNote[]
+  attendances      Attendance[]
+  payments         Payment[]
+  telegramAccounts TelegramAccount[]
+  quizAttempts     QuizAttempt[]
+  paymentRequests  PaymentRequest[]
+  login            User?             @relation("StudentLogin")
+  coinTransactions CoinTransaction[]
+  coinRedemptions  CoinRedemption[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, phone])
+  @@index([organizationId, branchId])
+  @@index([fullName])
+}
+
+enum StudentStatus {
+  ACTIVE
+  FROZEN
+  GRADUATED
+  LEFT
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+model StudentNote {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id])
+  content        String
+  createdAt      DateTime     @default(now())
+
+  @@index([studentId, createdAt])
+}
+
+model Course {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  description    String?
+  category       String?
+  price          Decimal      @db.Decimal(14, 2)
+  durationMonths Int?
+  lessonsCount   Int?
+  lessonDuration Int? // minutes
+  status         CourseStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  groups      Group[]
+  enrollments Enrollment[]
+  leads       Lead[]
+  planItems   CoursePlanItem[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+}
+
+enum CourseStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Room {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  capacity       Int?
+  branchId       String?
+  branch         Branch?      @relation(fields: [branchId], references: [id])
+  createdAt      DateTime     @default(now())
+
+  lessons Lesson[]
+  groups  Group[]
+
+  @@index([organizationId])
+}
+
+// Filial (branch) of an education center. Students, leads, groups and rooms
+// may belong to one; null = not assigned (visible only under "all branches").
+model Branch {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  address        String?
+  phone          String?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  students Student[]
+  leads    Lead[]
+  groups   Group[]
+  rooms    Room[]
+  users    UserBranch[]
+  teachers TeacherBranch[]
+  expenses Expense[]
+  incomes  Income[]
+
+  @@index([organizationId])
+}
+
+// ─────────────────────────────── Other income (boshqa kirimlar) ───────────────────────────────
+
+/// Money received that is NOT a student payment (book sales, room rent, sponsorship…).
+/// Student payments stay in Payment; dashboards add both together.
+model Income {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  branchId       String?
+  branch         Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  /// Reason key (BOOKS, RENT, SPONSOR, EXAM, SERVICE, OTHER).
+  source         String
+  amount         Decimal       @db.Decimal(14, 2)
+  method         PaymentMethod @default(CASH)
+  paidAt         DateTime      @default(now())
+  description    String
+  payerName      String?
+  note           String?
+  createdById    String
+  createdBy      User          @relation("IncomeCreator", fields: [createdById], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  @@index([organizationId, paidAt])
+  @@index([organizationId, branchId])
+}
+
+// ─────────────────────────────── Expenses (xarajatlar) ───────────────────────────────
+
+/// What money is spent on: rent, salaries, utilities, marketing… (per organization, editable).
+model ExpenseCategory {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  color          String?
+  /// Salary-type category: its expenses are visible only with teachers.salary.
+  isSalary       Boolean      @default(false)
+  isActive       Boolean      @default(true)
+  position       Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  expenses Expense[]
+
+  @@index([organizationId])
+}
+
+enum ExpensePayeeType {
+  TEACHER
+  STAFF
+  VENDOR
+  OTHER
+}
+
+/// Money spent by the center: who received it (payee), where (branch; null = whole center),
+/// what for (category + description), how (method) and who entered it.
+model Expense {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  branchId       String?
+  branch         Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  categoryId     String
+  category       ExpenseCategory  @relation(fields: [categoryId], references: [id])
+  amount         Decimal          @db.Decimal(14, 2)
+  method         PaymentMethod    @default(CASH)
+  paidAt         DateTime         @default(now())
+  description    String
+  payeeType      ExpensePayeeType @default(VENDOR)
+  /// Always filled (copied from the teacher / staff member when linked).
+  payeeName      String
+  /// A salary-category payout made ahead of the salary (avans).
+  isAdvance      Boolean          @default(false)
+  teacherId      String?
+  teacher        Teacher?         @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  payeeUserId    String?
+  payeeUser      User?            @relation("ExpensePayee", fields: [payeeUserId], references: [id], onDelete: SetNull)
+  receiptNo      String?
+  note           String?
+  createdById    String
+  createdBy      User             @relation("ExpenseCreator", fields: [createdById], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+
+  @@index([organizationId, paidAt])
+  @@index([organizationId, branchId])
+  @@index([organizationId, categoryId])
+  @@index([organizationId, receiptNo])
+  @@index([teacherId])
+}
+
+// ─────────────────────────────── Groups, enrollment, teachers ───────────────────────────────
+
+model Group {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  /// "#rrggbb" — shown on the schedule and lists; picked automatically when not chosen.
+  color          String?
+  courseId       String
+  course         Course       @relation(fields: [courseId], references: [id])
+  teacherId      String?
+  teacher        Teacher?     @relation(fields: [teacherId], references: [id])
+  roomId         String?
+  room           Room?        @relation(fields: [roomId], references: [id])
+  startDate      DateTime
+  endDate        DateTime?
+  days           Int[] // weekday numbers, 0=Sunday … 6=Saturday
+  startTime      String // "HH:mm" 24h
+  endTime        String
+  maxStudents    Int?
+  status         GroupStatus  @default(RECRUITING)
+  branchId       String?
+  branch         Branch?      @relation(fields: [branchId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  enrollments      Enrollment[]
+  chatConversation ChatConversation?
+  lessons          Lesson[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, branchId])
+  @@index([organizationId, courseId])
+  @@index([teacherId])
+}
+
+enum GroupStatus {
+  RECRUITING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+// Student ⇄ Course ⇄ Group — a student can be enrolled in many courses.
+model Enrollment {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  studentId      String
+  student        Student          @relation(fields: [studentId], references: [id])
+  courseId       String
+  course         Course           @relation(fields: [courseId], references: [id])
+  groupId        String?
+  group          Group?           @relation(fields: [groupId], references: [id])
+  startDate      DateTime
+  endDate        DateTime?
+  price          Decimal          @db.Decimal(14, 2)
+  discount       Decimal          @default(0) @db.Decimal(14, 2)
+  finalPrice     Decimal          @db.Decimal(14, 2)
+  paidAmount     Decimal          @default(0) @db.Decimal(14, 2) // denormalized, kept in sync transactionally
+  status         EnrollmentStatus @default(ACTIVE)
+  /// Came for the trial lessons: finalPrice stays 0 until the group's trial is over (lib/trials.ts).
+  trial          Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  attendances      Attendance[]
+  payments         Payment[]
+  paymentRequests  PaymentRequest[]
+  paymentReminders PaymentReminder[]
+
+  @@index([organizationId, studentId])
+  @@index([organizationId, courseId])
+  @@index([organizationId, groupId])
+  @@index([studentId, status])
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  FROZEN
+}
+
+model Teacher {
+  id              String        @id @default(cuid())
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  userId          String?       @unique
+  user            User?         @relation(fields: [userId], references: [id])
+  fullName        String
+  phone           String?
+  email           String?
+  specialization  String?
+  experienceYears Int?
+  salaryType      SalaryType    @default(FIXED)
+  salaryAmount    Decimal?      @db.Decimal(14, 2)
+  avatarUrl       String?
+  status          TeacherStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  groups           Group[]
+  telegramAccounts TelegramAccount[]
+  expenses         Expense[]
+  branches         TeacherBranch[]
+  documents        StaffDocument[]
+
+  @@index([organizationId, status])
+}
+
+enum TeacherStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SalaryType {
+  FIXED
+  HOURLY
+  PERCENT
+}
+
+// ─────────────────────────────── Schedule & attendance ───────────────────────────────
+
+model Lesson {
+  id                    String       @id @default(cuid())
+  organizationId        String
+  organization          Organization @relation(fields: [organizationId], references: [id])
+  groupId               String
+  group                 Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  teacherId             String?
+  roomId                String?
+  room                  Room?        @relation(fields: [roomId], references: [id])
+  date                  DateTime     @db.Date
+  startTime             String // "HH:mm"
+  endTime               String
+  topic                 String?
+  status                LessonStatus @default(PLANNED)
+  // Telegram bot reminders (apps/bot/src/reminders.ts) — set once sent.
+  morningReminderSentAt DateTime?
+  hourReminderSentAt    DateTime?
+  /// Lesson content (course plan materials + quiz) sent to students by the bot.
+  contentSentAt         DateTime?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  attendances Attendance[]
+  materials   LessonMaterial[]
+  quiz        Quiz?
+
+  @@index([organizationId, date])
+  @@index([groupId, date])
+  @@index([teacherId, date])
+  @@index([roomId])
+}
+
+enum LessonStatus {
+  PLANNED
+  COMPLETED
+  CANCELLED
+}
+
+model Attendance {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  lessonId       String
+  lesson         Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  enrollmentId   String
+  enrollment     Enrollment       @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student          @relation(fields: [studentId], references: [id])
+  status         AttendanceStatus @default(PRESENT)
+  note           String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([lessonId, studentId])
+  @@index([organizationId, lessonId])
+  @@index([studentId])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+// ─────────────────────────────── Payments ───────────────────────────────
+
+model Payment {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id])
+  enrollmentId   String
+  enrollment     Enrollment    @relation(fields: [enrollmentId], references: [id])
+  amount         Decimal       @db.Decimal(14, 2)
+  method         PaymentMethod @default(CASH)
+  transactionId  String?
+  note           String?
+  paidAt         DateTime
+  createdById    String?
+  createdBy      User?         @relation("PaymentCreator", fields: [createdById], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  request PaymentRequest? // set when the payment came from a confirmed request / provider
+
+  @@index([organizationId, paidAt])
+  @@index([organizationId, createdAt])
+  @@index([studentId])
+  @@index([enrollmentId])
+}
+
+// A payment someone CLAIMS was made (student in the bot with a receipt; later
+// Payme/Click webhooks). Only a CONFIRMED request becomes a real Payment
+// (and changes Enrollment.paidAmount) — see apps/api/src/modules/payments.
+model PaymentRequest {
+  id              String               @id @default(cuid())
+  organizationId  String
+  organization    Organization         @relation(fields: [organizationId], references: [id])
+  studentId       String
+  student         Student              @relation(fields: [studentId], references: [id])
+  enrollmentId    String
+  enrollment      Enrollment           @relation(fields: [enrollmentId], references: [id])
+  amount          Decimal              @db.Decimal(14, 2)
+  method          PaymentMethod        @default(TRANSFER)
+  source          PaymentRequestSource @default(STUDENT_BOT)
+  provider        String               @default("manual") // payment provider id (providers/registry.ts)
+  externalId      String? // provider transaction id — idempotency
+  receiptFileId   String? // Telegram file_id of the receipt (photo/document)
+  receiptFileType String? // photo | document
+  note            String?
+  status          PaymentRequestStatus @default(PENDING)
+  paymentId       String?              @unique
+  payment         Payment?             @relation(fields: [paymentId], references: [id])
+  reviewedById    String?
+  reviewedBy      User?                @relation("PaymentRequestReviewer", fields: [reviewedById], references: [id])
+  reviewedAt      DateTime?
+  rejectReason    String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@unique([provider, externalId])
+  @@index([organizationId, status, createdAt])
+  @@index([enrollmentId, status])
+}
+
+enum PaymentRequestStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum PaymentRequestSource {
+  STUDENT_BOT
+  PROVIDER
+  STAFF
+}
+
+// Telegram payment reminders already sent (apps/bot/src/payments) — one row per
+// enrollment × kind × due date, so a changed due date starts a fresh cycle.
+model PaymentReminder {
+  id             String              @id @default(cuid())
+  organizationId String
+  enrollmentId   String
+  enrollment     Enrollment          @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  kind           PaymentReminderKind
+  dueDate        DateTime            @db.Date
+  delivered      Int                 @default(0)
+  sentAt         DateTime            @default(now())
+
+  @@unique([enrollmentId, kind, dueDate])
+  @@index([organizationId, sentAt])
+}
+
+// ─────────────────────────────── Paid Telegram channels ───────────────────────────────
+// Access is sold on the website; the site reports payments to
+// POST /api/channel-subscriptions. The bot (apps/bot/src/paid) approves join
+// requests of active subscribers, warns before expiry, removes expired members
+// and audits the channel daily.
+
+model PaidChannel {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  chatId          BigInt       @unique
+  title           String
+  inviteLink      String? // join-request link created by the bot (creates_join_request)
+  active          Boolean      @default(true)
+  createdByUserId String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  subscriptions ChannelSubscription[]
+  payments      ChannelSubscriptionPayment[]
+  members       ChannelMember[]
+}
+
+// One row per subscriber per channel; website payments extend `expiresAt`.
+model ChannelSubscription {
+  id                String      @id @default(cuid())
+  organizationId    String
+  paidChannelId     String
+  paidChannel       PaidChannel @relation(fields: [paidChannelId], references: [id], onDelete: Cascade)
+  telegramUserId    BigInt? // null until the user opens the claim link / is matched by phone
+  phone             String?
+  phoneKey          String? // last 9 digits, for matching with bot contacts
+  fullName          String?
+  claimCode         String      @unique // t.me/<bot>?start=cs_<claimCode>
+  expiresAt         DateTime
+  warned3dFor       DateTime? // = expiresAt when the 3-day warning was sent
+  warned1dFor       DateTime? // = expiresAt when the 1-day warning was sent
+  expiredHandledFor DateTime? // = expiresAt when the member was removed for expiry
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  payments ChannelSubscriptionPayment[]
+
+  @@unique([paidChannelId, telegramUserId])
+  @@index([paidChannelId, expiresAt])
+  @@index([paidChannelId, phoneKey])
+}
+
+// Website payment log — (channel, externalId) unique makes the webhook idempotent.
+model ChannelSubscriptionPayment {
+  id             String              @id @default(cuid())
+  paidChannelId  String
+  paidChannel    PaidChannel         @relation(fields: [paidChannelId], references: [id], onDelete: Cascade)
+  subscriptionId String
+  subscription   ChannelSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  externalId     String
+  days           Int?
+  amount         Decimal?            @db.Decimal(14, 2)
+  expiresAtAfter DateTime
+  createdAt      DateTime            @default(now())
+
+  @@unique([paidChannelId, externalId])
+}
+
+// Members the bot has seen join/leave (Telegram does not let bots list channel members).
+model ChannelMember {
+  id             String              @id @default(cuid())
+  paidChannelId  String
+  paidChannel    PaidChannel         @relation(fields: [paidChannelId], references: [id], onDelete: Cascade)
+  telegramUserId BigInt
+  username       String?
+  firstName      String?
+  status         ChannelMemberStatus @default(MEMBER)
+  source         String // join_request | chat_member | audit
+  joinedAt       DateTime?
+  leftAt         DateTime?
+  lastCheckedAt  DateTime?
+  updatedAt      DateTime            @updatedAt
+
+  @@unique([paidChannelId, telegramUserId])
+  @@index([paidChannelId, status])
+}
+
+enum ChannelMemberStatus {
+  MEMBER
+  LEFT
+}
+
+enum PaymentReminderKind {
+  BEFORE_3D
+  DUE_DAY
+  OVERDUE_1
+  OVERDUE_2
+  OVERDUE_3
+}
+
+// Idempotency for periodic jobs (e.g. weekly debtors report): one row per run key.
+model JobRun {
+  key   String   @id
+  ranAt DateTime @default(now())
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  OTHER
+}
+
+// ─────────────────────────────── System ───────────────────────────────
+
+model Notification {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           NotificationType @default(SYSTEM)
+  title          String
+  message        String?
+  entityType     String?
+  entityId       String?
+  readAt         DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@index([organizationId, createdAt])
+}
+
+enum NotificationType {
+  NEW_LEAD
+  NEW_STUDENT
+  PAYMENT_RECEIVED
+  PAYMENT_OVERDUE
+  UPCOMING_PAYMENT
+  NEW_GROUP
+  ATTENDANCE_ISSUE
+  SYSTEM
+}
+
+model ActivityLog {
+  id             String        @id @default(cuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id])
+  action         String
+  entityType     String?
+  entityId       String?
+  meta           Json?
+  ip             String?
+  createdAt      DateTime      @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([userId, createdAt])
+}
+
+// ─────────────────────────────── Telegram bot ───────────────────────────────
+
+// One row per Telegram user who shared their phone with the bot. The role is
+// resolved from the phone (staff user → teacher → student → lead) and
+// re-checked on every update, so the menu follows changes made in the CRM.
+model TelegramAccount {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// Har markazning o'z boti bor — bitta odam bir nechta markazga alohida bog'lanishi mumkin.
+  telegramUserId BigInt
+  chatId         BigInt
+  username       String?
+  firstName      String?
+  phone          String
+  role           TelegramRole @default(LEAD)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  teacherId      String?
+  teacher        Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  studentId      String?
+  student        Student?     @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  leadId         String?
+  lead           Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  loginRequests TelegramLoginRequest[]
+
+  @@unique([organizationId, telegramUserId])
+  @@index([organizationId, role])
+  @@index([telegramUserId])
+}
+
+/// "Sign in with Telegram" on the website: the centre's bot asks the person to confirm.
+model TelegramLoginRequest {
+  id                String              @id @default(cuid())
+  organizationId    String
+  organization      Organization        @relation(fields: [organizationId], references: [id])
+  telegramAccountId String
+  telegramAccount   TelegramAccount     @relation(fields: [telegramAccountId], references: [id], onDelete: Cascade)
+  /// sha256 of the secret only the browser that started the request holds.
+  secretHash        String
+  status            TelegramLoginStatus @default(PENDING)
+  ip                String?
+  userAgent         String?
+  expiresAt         DateTime
+  decidedAt         DateTime?
+  createdAt         DateTime            @default(now())
+
+  @@index([telegramAccountId, createdAt])
+  @@index([expiresAt])
+}
+
+enum TelegramLoginStatus {
+  PENDING
+  APPROVED
+  DENIED
+  USED
+}
+
+enum TelegramRole {
+  LEAD
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+// Admin announcements sent by the bot (apps/bot/src/broadcast). Content is
+// stored (not forwarded) so scheduled sends survive restarts.
+model Broadcast {
+  id              String           @id @default(cuid())
+  organizationId  String
+  organization    Organization     @relation(fields: [organizationId], references: [id])
+  createdByUserId String? // CRM user of the admin (no FK — audit only)
+  adminChatId     BigInt // where preview and the delivery report go
+  contentType     BroadcastContent
+  text            String? // message text or media caption
+  entities        Json? // Telegram formatting entities of text/caption
+  fileId          String? // photo/video file_id
+  audience        Json // { allStudents, groupIds[], channelIds[] }
+  status          BroadcastStatus  @default(DRAFT)
+  scheduledAt     DateTime?
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  totalCount      Int              @default(0)
+  sentCount       Int              @default(0)
+  failedCount     Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  recipients BroadcastRecipient[]
+
+  @@index([organizationId, createdAt])
+  @@index([status, scheduledAt])
+}
+
+// One row per target chat — the send queue and the delivery log.
+model BroadcastRecipient {
+  id          String                   @id @default(cuid())
+  broadcastId String
+  broadcast   Broadcast                @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  chatId      BigInt
+  kind        BroadcastTarget
+  status      BroadcastRecipientStatus @default(PENDING)
+  attempts    Int                      @default(0)
+  error       String?
+  sentAt      DateTime?
+
+  @@unique([broadcastId, chatId])
+  @@index([broadcastId, status])
+}
+
+// Channels/groups the bot was added to (as admin) by a CRM admin.
+model BroadcastChannel {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  chatId         BigInt       @unique
+  title          String
+  type           String // channel | group | supergroup
+  active         Boolean      @default(true)
+  addedByUserId  String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId, active])
+}
+
+// ─────────────────────────────── Lesson materials & quizzes ───────────────────────────────
+// Uploaded by a mentor/admin in the Telegram bot (apps/bot/src/materials).
+// Files live on Telegram's servers (file_id); students get them with
+// protect_content (no forwarding / saving).
+
+model LessonMaterial {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  lessonId        String
+  lesson          Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  kind            MaterialKind
+  text            String? // text body or caption
+  entities        Json? // Telegram formatting entities
+  fileId          String?
+  /// Web-uploaded file: "/uploads/materials/<name>" (the bot downloads it from CRM_URL). Null for bot-sent files.
+  storagePath     String?
+  fileName        String?
+  fileSize        Int?
+  mimeType        String?
+  position        Int          @default(0)
+  createdByUserId String?
+  createdAt       DateTime     @default(now())
+
+  @@index([lessonId, position])
+}
+
+enum MaterialKind {
+  TEXT
+  VIDEO
+  DOCUMENT
+}
+
+// One quiz per lesson, 5–10 multiple-choice questions.
+model Quiz {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  lessonId        String       @unique
+  lesson          Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  passPercent     Int          @default(60)
+  status          QuizStatus   @default(DRAFT)
+  publishedAt     DateTime?
+  deliveredAt     DateTime? // first time sent to students
+  closesAt        DateTime? // deliveredAt + QUIZ_DEADLINE_HOURS
+  reportSentAt    DateTime? // "not passed" list sent to the mentor
+  createdByUserId String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([organizationId, status])
+  @@index([status, closesAt])
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model QuizQuestion {
+  id           String   @id @default(cuid())
+  quizId       String
+  quiz         Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  position     Int
+  text         String
+  options      String[]
+  correctIndex Int
+
+  @@unique([quizId, position])
+}
+
+// One attempt per student per quiz; answers[i] = chosen option of question i.
+model QuizAttempt {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  quizId         String
+  quiz           Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  answers        Int[]        @default([])
+  currentIndex   Int          @default(0)
+  total          Int
+  score          Int          @default(0)
+  percent        Int          @default(0)
+  passed         Boolean      @default(false)
+  /// Per question (by position): the order the options were shown in, e.g. [[2,0,1],…]. Null = original order.
+  optionOrder    Json?
+  startedAt      DateTime     @default(now())
+  finishedAt     DateTime?
+
+  @@unique([quizId, studentId])
+  @@index([organizationId, finishedAt])
+}
+
+enum BroadcastContent {
+  TEXT
+  PHOTO
+  VIDEO
+}
+
+enum BroadcastStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum BroadcastTarget {
+  STUDENT
+  CHANNEL
+}
+
+enum BroadcastRecipientStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum Plan {
+  FREE
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+enum OrgStatus {
+  ACTIVE
+  TRIAL
+  SUSPENDED
+}
+
+/// Markaz botining holati: NONE — ulanmagan, ACTIVE — ishlayapti, ERROR — token yaroqsiz yoki boshqa joyda ishlatilmoqda.
+enum BotStatus {
+  NONE
+  ACTIVE
+  ERROR
+}
+
+// ─────────────────────────────── Chat ───────────────────────────────
+
+/// DIRECT — one-to-one chat; GROUP — chat of a study group (teacher + students, access computed from the group).
+enum ChatType {
+  DIRECT
+  GROUP
+  CUSTOM
+}
+
+model ChatConversation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  type           ChatType     @default(DIRECT)
+  /// DIRECT: "<userA>:<userB>" — sorted user ids; one conversation per pair.
+  directKey      String?
+  /// GROUP: the study group (one chat per group).
+  groupId        String?      @unique
+  group          Group?       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// CUSTOM: a group created by an Admin with hand-picked students / teachers.
+  title          String?
+  createdById    String?
+  lastMessageAt  DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+
+  members  ChatMember[]
+  messages ChatMessage[]
+
+  @@unique([organizationId, directKey])
+  @@index([organizationId, lastMessageAt])
+}
+
+model ChatMember {
+  id             String           @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id             String           @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text           String?
+  /// Attached file — private, served only to members via GET /api/chat/messages/:id/file
+  fileName       String?
+  fileSize       Int?
+  mimeType       String?
+  storagePath    String?
+  createdAt      DateTime         @default(now())
+  deletedAt      DateTime?
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+/// Branches a teacher works in (set when hiring). Mirrored to UserBranch of the teacher's login.
+model TeacherBranch {
+  teacherId String
+  teacher   Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([teacherId, branchId])
+  @@index([branchId])
+}
+
+/// Course lesson plan: item N belongs to the N-th (non-cancelled) lesson of every group of the course.
+model CoursePlanItem {
+  id             String   @id @default(cuid())
+  organizationId String
+  courseId       String
+  course         Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  position       Int // 1-based lesson number
+  title          String
+  description    String?
+  passPercent    Int      @default(60)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  materials CoursePlanMaterial[]
+  questions CoursePlanQuestion[]
+
+  @@unique([courseId, position])
+  @@index([organizationId])
+}
+
+model CoursePlanMaterial {
+  id              String         @id @default(cuid())
+  itemId          String
+  item            CoursePlanItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  kind            MaterialKind
+  text            String?
+  /// "/uploads/materials/<name>" — same storage as lesson materials.
+  storagePath     String?
+  fileName        String?
+  fileSize        Int?
+  mimeType        String?
+  position        Int            @default(0)
+  createdByUserId String?
+  createdAt       DateTime       @default(now())
+
+  @@index([itemId, position])
+}
+
+model CoursePlanQuestion {
+  id           String         @id @default(cuid())
+  itemId       String
+  item         CoursePlanItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  position     Int
+  text         String
+  options      String[]
+  correctIndex Int
+
+  @@unique([itemId, position])
+}
+
+// ─────────────────────────────── Coins (gamification) ───────────────────────────────
+
+/// Coin ledger: a student's balance = SUM(amount). Attendance and quiz coins are
+/// written by apps/api/src/lib/coins.ts → syncCoins (idempotent by sourceKey).
+model CoinTransaction {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  amount         Int
+  kind           CoinKind
+  /// "att:<attendanceId>", "quiz:<attemptId>", "redeem:<redemptionId>", "refund:<redemptionId>"; null = manual
+  sourceKey      String?
+  /// ATTENDANCE: the attendance status the amount was computed for (re-synced when it changes)
+  sourceState    String?
+  note           String?
+  createdById    String?
+  /// Set when coins were turned into a discount on this enrollment, with its worth in so'm
+  enrollmentId   String?
+  discountAmount Decimal?     @db.Decimal(14, 2)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, sourceKey])
+  @@index([enrollmentId])
+  @@index([organizationId, studentId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+enum CoinKind {
+  ATTENDANCE
+  QUIZ
+  MANUAL
+  PURCHASE
+  REFUND
+}
+
+/// Gift shop item bought with coins.
+model CoinReward {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  description    String?
+  imageUrl       String?
+  price          Int
+  /// null = unlimited
+  stock          Int?
+  isActive       Boolean      @default(true)
+  position       Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  redemptions CoinRedemption[]
+
+  @@index([organizationId, isActive])
+}
+
+/// A student's purchase: coins are taken at once (CoinTransaction PURCHASE); cancelling refunds them.
+model CoinRedemption {
+  id             String               @id @default(cuid())
+  organizationId String
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  studentId      String
+  student        Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  rewardId       String
+  reward         CoinReward           @relation(fields: [rewardId], references: [id])
+  /// Snapshot at purchase time
+  rewardName     String
+  price          Int
+  status         CoinRedemptionStatus @default(PENDING)
+  note           String?
+  handledById    String?
+  handledAt      DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([studentId])
+}
+
+enum CoinRedemptionStatus {
+  PENDING
+  DELIVERED
+  CANCELLED
+}
+
+// ─────────────── Platform: tariffs, subscription payments, sign-up codes ───────────────
+
+/// Tarif katalogi — platforma egasi /platform/tariffs da tahrirlaydi.
+model Tariff {
+  id               String   @id @default(cuid())
+  /// START / BUSINESS / PRO (o'zgarmas kalit)
+  code             String   @unique
+  name             String
+  description      String?
+  priceMonthly     Decimal  @db.Decimal(14, 2)
+  /// 12 oylik to'lovda nechta oy hisoblanadi (10 = 2 oy bepul)
+  yearlyPaidMonths Int      @default(10)
+  /// Umrbod (bir martalik) narx; null = umrbod sotilmaydi
+  priceLifetime    Decimal? @db.Decimal(14, 2)
+  /// null = cheksiz
+  maxStudents      Int?
+  maxBranches      Int?
+  maxUsers         Int?
+  /// PLAN_FEATURES kalitlari (packages/shared/src/plans.ts)
+  features         String[] @default([])
+  highlighted      Boolean  @default(false)
+  isActive         Boolean  @default(true)
+  position         Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organizations Organization[]
+  payments      SubscriptionPayment[]
+}
+
+enum SubscriptionPaymentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+/// Markazning obuna to'lovi: markaz so'rov yuboradi (PENDING), platforma egasi tasdiqlaydi.
+model SubscriptionPayment {
+  id             String                    @id @default(cuid())
+  organizationId String
+  organization   Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tariffId       String?
+  tariff         Tariff?                   @relation(fields: [tariffId], references: [id], onDelete: SetNull)
+  /// Nusxa (tarif keyin o'zgarsa ham tarix saqlanadi)
+  tariffName     String
+  /// 0 = umrbod
+  months         Int
+  amount         Decimal                   @db.Decimal(14, 2)
+  method         String                    @default("CARD")
+  status         SubscriptionPaymentStatus @default(PENDING)
+  note           String?
+  payerName      String?
+  /// PRIVATE_DIR/billing/<fayl>
+  receiptPath    String?
+  receiptMime    String?
+  createdById    String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  rejectReason   String?
+  periodStart    DateTime?
+  periodEnd      DateTime?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+/// Ro'yxatdan o'tishda emailga yuborilgan tasdiqlash kodi (ma'lumotlar payload'da, parol — hash).
+model EmailVerification {
+  id         String    @id @default(cuid())
+  email      String
+  purpose    String    @default("SIGNUP")
+  codeHash   String
+  payload    Json
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  ip         String?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, purpose, createdAt])
+}
+
+/// Platforma sozlamalari (to'lov rekvizitlari, aloqa) — key/value.
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// A PDF kept with an employee (the job questionnaire filled in when hiring).
+/// Stored in the database so it survives redeploys without a file volume.
+model StaffDocument {
+  id             String   @id @default(cuid())
+  organizationId String
+  teacherId      String?
+  teacher        Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName       String
+  size           Int
+  data           Bytes
+  uploadedById   String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, teacherId])
+  @@index([organizationId, userId])
+}

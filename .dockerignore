@@ -1,0 +1,17 @@
+.git
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+**/.env
+**/.env.local
+**/.env.*.local
+# runtime data only (NOT src/modules/uploads or app/uploads — those are code)
+apps/api/uploads
+apps/api/private-files
+private-files
+**/*.log
+**/*.dump
+backups
+logs
+.devdb

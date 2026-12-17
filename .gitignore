@@ -1,0 +1,59 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Environment (secrets: DB password, JWT secret, Telegram BOT_TOKEN)
+.env
+.env.local
+.env.*.local
+apps/api/.env
+apps/bot/.env
+apps/web/.env.local
+!.env.example
+
+# Database backups (contain personal data — keep off git)
+/backups/
+*.dump
+
+# Database
+*.db
+*.sqlite
+/postgres-data/
+/apps/api/postgres-data/
+
+# Logs (watchdog output)
+/logs/
+
+# Uploads (user-generated)
+/apps/api/uploads/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Local embedded Postgres (dev only)
+/.devdb/
+
+# Local Windows helpers
+*.bat
+*.vbs
+
+# Private chat attachments (PRIVATE_DIR)
+private-files/
