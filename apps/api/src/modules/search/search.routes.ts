@@ -4,6 +4,7 @@ import { ok, asyncHandler, resolveOrganizationId } from '../../lib/response';
 import { BadRequestError } from '../../lib/errors';
 import { hasPermission } from '../../types';
 import { isTeacher, teacherGroupWhere } from '../../lib/teacher-scope';
+import { ownLeadsAnd } from '../../lib/lead-scope';
 
 // Mounted after `authenticate` (routes.ts). Each section is returned only to
 // roles that may read that entity — e.g. cashiers and teachers don't get leads.
@@ -40,6 +41,8 @@ searchRouter.get(
             where: {
               organizationId: orgId,
               deletedAt: null,
+              // Operators find only their own + unassigned leads (same rule as /api/leads).
+              ...ownLeadsAnd(req),
               OR: [{ fullName: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }],
             },
             select: { id: true, fullName: true, phone: true, status: true },

@@ -9,9 +9,12 @@ import {
 
 describe('role & permission matrix', () => {
   it('gives the platform admin every staff permission (not the student/guest cabinets or teacher self-view)', () => {
-    const all = Object.values(PERMISSIONS).filter(
-      (p) => p !== PERMISSIONS.PORTAL_SELF && p !== PERMISSIONS.PORTAL_GUEST && p !== PERMISSIONS.TEACHER_SELF
-    );
+    // Own-account permissions (cabinets, teacher self-view, mentor profile, surveys) are not staff ones.
+    const selfOnly: string[] = [
+      PERMISSIONS.PORTAL_SELF, PERMISSIONS.PORTAL_GUEST, PERMISSIONS.TEACHER_SELF,
+      PERMISSIONS.FEEDBACK_RESPOND, PERMISSIONS.MENTOR_SELF, PERMISSIONS.FEEDBACK_GROUP,
+    ];
+    const all = Object.values(PERMISSIONS).filter((p) => !selfOnly.includes(p));
     expect(permissionsForRole(Role.SUPER_ADMIN)).toEqual(all);
   });
 
@@ -64,8 +67,40 @@ describe('role & permission matrix', () => {
     expect(roleHasPermission(Role.TEACHER, PERMISSIONS.LEADS_READ)).toBe(false);
   });
 
-  it('student only has the cabinet (and chat)', () => {
-    expect(permissionsForRole(Role.STUDENT)).toEqual([PERMISSIONS.PORTAL_SELF, PERMISSIONS.NOTIFICATIONS_READ, PERMISSIONS.CHAT_USE]);
+  it('student only has the cabinet (and chat, surveys / reviews)', () => {
+    expect(permissionsForRole(Role.STUDENT)).toEqual([
+      PERMISSIONS.PORTAL_SELF, PERMISSIONS.NOTIFICATIONS_READ, PERMISSIONS.CHAT_USE, PERMISSIONS.FEEDBACK_RESPOND,
+    ]);
+  });
+
+  // 2026-12-17: website & marketing — the Admin runs it, the Rahbar only sees the reports,
+  // operators see their own + unassigned leads.
+  it('website: Admin edits everything, Rahbar only sees the marketing reports', () => {
+    for (const p of ['site.read', 'site.write', 'site.settings', 'content.publish', 'feedback.manage', 'reports.marketing', 'leads.all'] as const) {
+      expect(roleHasPermission(Role.MANAGER, p)).toBe(true);
+    }
+    for (const p of ['site.read', 'site.write', 'site.settings', 'content.publish', 'feedback.manage', 'inbox.read', 'chat.use'] as const) {
+      expect(roleHasPermission(Role.ORG_ADMIN, p)).toBe(false);
+    }
+    expect(roleHasPermission(Role.ORG_ADMIN, 'reports.marketing')).toBe(true);
+    expect(roleHasPermission(Role.ORG_ADMIN, 'leads.all')).toBe(true);
+  });
+
+  it('operators cannot touch the website and see only their own leads', () => {
+    for (const role of [Role.OPERATOR, Role.CASHIER, Role.CALL_CENTER]) {
+      expect(roleHasPermission(role, 'leads.read')).toBe(true);
+      expect(roleHasPermission(role, 'inbox.write')).toBe(true);
+      for (const p of ['leads.all', 'site.read', 'site.write', 'content.publish', 'feedback.manage'] as const) {
+        expect(roleHasPermission(role, p)).toBe(false);
+      }
+    }
+  });
+
+  it('teacher edits own mentor profile and messages own groups, nothing else of the site', () => {
+    expect(roleHasPermission(Role.TEACHER, 'mentor.self')).toBe(true);
+    expect(roleHasPermission(Role.TEACHER, 'feedback.group')).toBe(true);
+    expect(roleHasPermission(Role.TEACHER, 'site.write')).toBe(false);
+    expect(roleHasPermission(Role.TEACHER, 'feedback.manage')).toBe(false);
   });
 
   it('expenses: Super admin manages, Admin reads/adds, front line sees nothing', () => {

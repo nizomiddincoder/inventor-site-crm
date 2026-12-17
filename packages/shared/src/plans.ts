@@ -27,6 +27,8 @@ export const PLAN_FEATURES = {
   BROADCASTS: 'broadcasts',
   /** Own logo and brand colour. */
   BRANDING: 'branding',
+  /** Public website managed from the CRM, content publishing, Instagram inbox. */
+  WEBSITE: 'website',
 } as const;
 
 export type PlanFeature = (typeof PLAN_FEATURES)[keyof typeof PLAN_FEATURES];
@@ -45,6 +47,7 @@ export const PLAN_FEATURE_LABELS: Record<PlanFeature, { uz: string; en: string; 
   manychat: { uz: 'Instagram/ManyChat lidlari', en: 'Instagram/ManyChat leads', ru: 'Лиды из Instagram/ManyChat' },
   broadcasts: { uz: "Telegram e'lonlar va pulli kanal", en: 'Telegram announcements & paid channel', ru: 'Объявления в Telegram и платный канал' },
   branding: { uz: "O'z logo va rangingiz", en: 'Your own logo & colour', ru: 'Свой логотип и цвет' },
+  website: { uz: 'Veb-sayt, kontent va Instagram', en: 'Website, content & Instagram', ru: 'Сайт, контент и Instagram' },
 };
 
 /** Limits a tariff can set; null = unlimited. */

@@ -7,6 +7,7 @@ import { addCalendarDays, calendarDay, percent, zonedInstant, zonedDayStart } fr
 import { orgTimezone, orgToday } from '../../lib/org-time';
 import { hasPermission } from '../../types';
 import { branchAnd, branchScopeOf, branchSql, branchVia } from '../../lib/branch';
+import { leadAndList } from '../../lib/lead-scope';
 
 export const dashboardRouter = Router();
 dashboardRouter.use(requirePermission('dashboard.read'));
@@ -474,7 +475,8 @@ dashboardRouter.get(
     // nextContactAt is a timestamp: "due today" ends at the org's next local midnight.
     const todayEnd = zonedDayStart(tz, 1);
 
-    const leadWhere = { organizationId: orgId, deletedAt: null, ...ownB };
+    // Operators: only their own + unassigned leads (lib/lead-scope.ts).
+  const leadWhere = { organizationId: orgId, deletedAt: null, AND: leadAndList(req, ownB) };
     // To call: not called yet (NEW), or a follow-up that is due today or overdue.
     const callWhere = {
       organizationId: orgId,
@@ -804,7 +806,8 @@ dashboardRouter.get(
     const now = new Date();
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const leadWhere = { organizationId: orgId, deletedAt: null, ...ownB };
+    // Operators: only their own + unassigned leads (lib/lead-scope.ts).
+  const leadWhere = { organizationId: orgId, deletedAt: null, AND: leadAndList(req, ownB) };
     const openLead = { status: { notIn: ['ENROLLED', 'LOST'] as ('ENROLLED' | 'LOST')[] } };
 
     const [groups, courses, demand, monthBySource, todayBySource, waitingBySource, clientToday] = await Promise.all([

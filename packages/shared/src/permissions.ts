@@ -84,19 +84,49 @@ export const PERMISSIONS = {
   CHANNELS_MANAGE: 'channels.manage',
   /** Own centre's subscription: tariff, payments (Billing page). */
   BILLING_MANAGE: 'billing.manage',
+  /**
+   * See every lead of the branch. Without it (operators) only leads assigned to
+   * the user plus new, not yet assigned ones are visible.
+   */
+  LEADS_ALL: 'leads.all',
+  /** Public website: see the "Sayt" section of the CRM. */
+  SITE_READ: 'site.read',
+  /** Public website content: courses (site fields), modules, mentors, news, reviews, gallery, FAQ. */
+  SITE_WRITE: 'site.write',
+  /** Site settings: contacts, banner, SEO defaults, colours; Instagram/Meta connection. */
+  SITE_SETTINGS: 'site.settings',
+  /** Publish posts to the site, the Telegram channel and Instagram. */
+  CONTENT_PUBLISH: 'content.publish',
+  /** Surveys, reminder templates, mass messages, review moderation. */
+  FEEDBACK_MANAGE: 'feedback.manage',
+  /** Teacher: send a message / survey to their own groups. */
+  FEEDBACK_GROUP: 'feedback.group',
+  /** Student: answer surveys and leave a review. */
+  FEEDBACK_RESPOND: 'feedback.respond',
+  /** Teacher: edit own mentor profile and own courses' curriculum (an admin approves). */
+  MENTOR_SELF: 'mentor.self',
+  /** Marketing reports: leads by channel, conversion, operators, course interest, NPS. */
+  REPORTS_MARKETING: 'reports.marketing',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 const P = PERMISSIONS;
 const ALL: Permission[] = Object.values(PERMISSIONS);
-const STAFF_ALL: Permission[] = ALL.filter((p) => p !== P.PORTAL_SELF && p !== P.PORTAL_GUEST && p !== P.TEACHER_SELF);
+/** Permissions that only make sense for one's own account (student / teacher / guest). */
+const SELF_ONLY: Permission[] = [P.PORTAL_SELF, P.PORTAL_GUEST, P.TEACHER_SELF, P.FEEDBACK_RESPOND, P.MENTOR_SELF, P.FEEDBACK_GROUP];
+const STAFF_ALL: Permission[] = ALL.filter((p) => !SELF_ONLY.includes(p));
 
 /**
  * The Rahbar (centre owner) has neither the in-platform chat nor the Inbox
  * (Xabarlar): the Admins and reception talk to students, teachers and leads.
+ * Website and marketing work is the Admin's too — the Rahbar sees the reports
+ * (2026-12-17 agreement).
  */
-const ORG_ADMIN_HIDDEN: Permission[] = [P.ORGS_MANAGE, P.CHAT_USE, P.INBOX_READ, P.INBOX_WRITE];
+const ORG_ADMIN_HIDDEN: Permission[] = [
+  P.ORGS_MANAGE, P.CHAT_USE, P.INBOX_READ, P.INBOX_WRITE,
+  P.SITE_READ, P.SITE_WRITE, P.SITE_SETTINGS, P.CONTENT_PUBLISH, P.FEEDBACK_MANAGE,
+];
 const ORG_ADMIN_PERMISSIONS: Permission[] = STAFF_ALL.filter((p) => !ORG_ADMIN_HIDDEN.includes(p));
 
 /** "Admin" — runs a branch. No staff/settings management, no salaries, cannot delete payments. */
@@ -121,6 +151,12 @@ const MANAGER_PERMISSIONS: Permission[] = [
   P.DATA_EXPORT,
   P.COINS_READ, P.COINS_MANAGE,
   P.CHANNELS_READ, P.CHANNELS_MANAGE,
+  // Website, content, feedback and marketing (2026-12-17): the Admin runs all of it.
+  P.LEADS_ALL,
+  P.SITE_READ, P.SITE_WRITE, P.SITE_SETTINGS,
+  P.CONTENT_PUBLISH,
+  P.FEEDBACK_MANAGE,
+  P.REPORTS_MARKETING,
 ];
 
 /** Reception / sales / calls: leads, inbox, registration, payments, debtors, absentees. */
@@ -150,9 +186,11 @@ const TEACHER_PERMISSIONS: Permission[] = [
   P.NOTIFICATIONS_READ,
   P.CHAT_USE,
   P.TEACHER_SELF,
+  P.MENTOR_SELF,
+  P.FEEDBACK_GROUP,
 ];
 
-const STUDENT_PERMISSIONS: Permission[] = [P.PORTAL_SELF, P.NOTIFICATIONS_READ, P.CHAT_USE];
+const STUDENT_PERMISSIONS: Permission[] = [P.PORTAL_SELF, P.NOTIFICATIONS_READ, P.CHAT_USE, P.FEEDBACK_RESPOND];
 
 const GUEST_PERMISSIONS: Permission[] = [P.PORTAL_GUEST];
 
@@ -185,7 +223,9 @@ export function permissionsForRole(role: Role): Permission[] {
 /** Permission grouped by domain — used by the Settings → Roles matrix page. */
 export const PERMISSION_GROUPS: { domain: string; permissions: Permission[] }[] = [
   { domain: 'Dashboard', permissions: [P.DASHBOARD_READ] },
-  { domain: 'Leads', permissions: [P.LEADS_READ, P.LEADS_WRITE, P.LEADS_DELETE] },
+  { domain: 'Leads', permissions: [P.LEADS_READ, P.LEADS_WRITE, P.LEADS_DELETE, P.LEADS_ALL] },
+  { domain: 'Website', permissions: [P.SITE_READ, P.SITE_WRITE, P.SITE_SETTINGS, P.CONTENT_PUBLISH, P.MENTOR_SELF] },
+  { domain: 'Feedback', permissions: [P.FEEDBACK_MANAGE, P.FEEDBACK_GROUP, P.FEEDBACK_RESPOND] },
   { domain: 'Inbox', permissions: [P.INBOX_READ, P.INBOX_WRITE] },
   { domain: 'Students', permissions: [P.STUDENTS_READ, P.STUDENTS_WRITE, P.STUDENTS_DELETE, P.STUDENTS_NOTES] },
   { domain: 'Courses', permissions: [P.COURSES_READ, P.COURSES_WRITE] },
@@ -197,7 +237,7 @@ export const PERMISSION_GROUPS: { domain: string; permissions: Permission[] }[] 
   { domain: 'Payments', permissions: [P.PAYMENTS_READ, P.PAYMENTS_WRITE, P.PAYMENTS_EDIT, P.PAYMENTS_DELETE, P.PAYMENTS_CONFIRM] },
   { domain: 'Debts', permissions: [P.DEBTS_READ] },
   { domain: 'Expenses', permissions: [P.EXPENSES_READ, P.EXPENSES_WRITE, P.EXPENSES_MANAGE] },
-  { domain: 'Reports', permissions: [P.REPORTS_READ] },
+  { domain: 'Reports', permissions: [P.REPORTS_READ, P.REPORTS_MARKETING] },
   { domain: 'Notifications', permissions: [P.NOTIFICATIONS_READ] },
   { domain: 'Chat', permissions: [P.CHAT_USE] },
   { domain: 'Users', permissions: [P.USERS_MANAGE, P.USERS_PASSWORDS] },

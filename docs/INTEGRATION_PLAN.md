@@ -110,7 +110,9 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
 ## 9. Seed (boshlang'ich ma'lumot)
 
 - Yangi **alohida, idempotent** skript `apps/api/prisma/seed-site.ts`. Mavjud `prisma/seed.ts` va `reset.ts` **bazani tozalaydi**, ularga tegilmaydi va ular ishlatilmaydi.
-- `SITE_ORG_SLUG` markazida ishlaydi: kursni **nomi bo'yicha** mavjud `Course` ga moslaydi (bor bo'lsa sayt maydonlarini to'ldiradi, yo'q bo'lsa yaratadi, `price=0`, `showPrice=false`), modullar, mavzular, kontaktlar, eski URL'lar. Mentorlar `Teacher.fullName` bo'yicha moslanadi; topilmaganlari **yaratilmaydi**, `MentorProfile` (teacherId'siz, `showOnSite=false`) sifatida qoladi va ro'yxati sizga chiqariladi. `--dry-run` rejimi bor.
+- `SITE_ORG_SLUG` markazida ishlaydi: kursni **nomi bo'yicha** mavjud `Course` ga moslaydi (bor bo'lsa sayt maydonlarini to'ldiradi, yo'q bo'lsa yaratadi, `price=0`, `showPrice=false`), modullar, mavzular, kontaktlar, eski URL'lar. Mentorlar `Teacher.fullName` bo'yicha moslanadi (so'zlar tartibi va yozilish variantlari hisobga olinadi); topilmaganlari uchun CRM o'qituvchisi **yaratilmaydi**, faqat `MentorProfile` (teacherId'siz) qoladi va ro'yxati chiqariladi. Ular eski saytda ommaviy ko'rsatilgani uchun saytda ko'rinadi (`showOnSite=true`), admin CRM'da yashirishi yoki o'qituvchiga bog'lashi mumkin. `--dry-run` rejimi bor. Railway'da `SITE_SEED=true` bilan har ishga tushishda xavfsiz ishlaydi (idempotent).
+
+**Tasdiqlangan qarorlar (2026-12-17):** git — shu papkada repo, `feature/site-crm` branch, oxirida GitHub'ga push; operator — faqat o'ziga biriktirilgan + taqsimlanmagan lidlar (`leads.all` ruxsati yo'q); Rahbar — Inbox/chat yo'q, yangi bo'limlardan faqat marketing hisobotlari; Admin — sayt, kontent, lidlar, qayta aloqa, sayt sozlamalari; domenlar — Claude moslaydi; sayt faqat Inventor uchun, lekin markazga bog'langan shablon sifatida; slug — `SITE_ORG_SLUG` (seed topib beradi).
 
 ## 10. Bosqichlar
 

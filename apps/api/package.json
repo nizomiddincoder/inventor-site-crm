@@ -18,6 +18,7 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed-site": "tsx prisma/seed-site.ts",
     "db:reset": "tsx prisma/reset.ts",
     "db:fix-lesson-dates": "tsx prisma/fix-lesson-dates.ts",
     "db:studio": "prisma studio",

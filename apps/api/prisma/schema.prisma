@@ -29,7 +29,7 @@ model Organization {
   timezone             String                @default("Asia/Tashkent")
   /// Working hours + average lesson length — used to work out how many students / groups the centre can hold.
   /// Teacher specialities the centre added to the selection list.
-  specializations String[] @default([])
+  specializations      String[]              @default([])
   workStart            String                @default("09:00")
   workEnd              String                @default("21:00")
   lessonMinutes        Int                   @default(120)
@@ -58,69 +58,87 @@ model Organization {
   updatedAt            DateTime              @updatedAt
   deletedAt            DateTime?
 
-  users             User[]
-  leads             Lead[]
-  students          Student[]
-  studentNotes      StudentNote[]
-  courses           Course[]
-  groups            Group[]
-  enrollments       Enrollment[]
-  teachers          Teacher[]
-  rooms             Room[]
-  lessons           Lesson[]
-  attendances       Attendance[]
-  payments          Payment[]
-  notifications     Notification[]
-  leadActivities    LeadActivity[]
-  activityLogs      ActivityLog[]
-  telegramAccounts  TelegramAccount[]
-  broadcasts        Broadcast[]
-  broadcastChannels BroadcastChannel[]
-  lessonMaterials   LessonMaterial[]
-  quizzes           Quiz[]
-  quizAttempts      QuizAttempt[]
-  paymentRequests   PaymentRequest[]
-  paidChannels      PaidChannel[]
-  branches          Branch[]
-  expenses          Expense[]
-  expenseCategories ExpenseCategory[]
-  incomes           Income[]
-  chatConversations ChatConversation[]
-  coinTransactions  CoinTransaction[]
-  coinRewards       CoinReward[]
-  coinRedemptions   CoinRedemption[]
+  users                 User[]
+  leads                 Lead[]
+  students              Student[]
+  studentNotes          StudentNote[]
+  courses               Course[]
+  groups                Group[]
+  enrollments           Enrollment[]
+  teachers              Teacher[]
+  rooms                 Room[]
+  lessons               Lesson[]
+  attendances           Attendance[]
+  payments              Payment[]
+  notifications         Notification[]
+  leadActivities        LeadActivity[]
+  activityLogs          ActivityLog[]
+  telegramAccounts      TelegramAccount[]
+  broadcasts            Broadcast[]
+  broadcastChannels     BroadcastChannel[]
+  lessonMaterials       LessonMaterial[]
+  quizzes               Quiz[]
+  quizAttempts          QuizAttempt[]
+  paymentRequests       PaymentRequest[]
+  paidChannels          PaidChannel[]
+  branches              Branch[]
+  expenses              Expense[]
+  expenseCategories     ExpenseCategory[]
+  incomes               Income[]
+  chatConversations     ChatConversation[]
+  coinTransactions      CoinTransaction[]
+  coinRewards           CoinReward[]
+  coinRedemptions       CoinRedemption[]
   telegramLoginRequests TelegramLoginRequest[]
+
+  // Public website (inventor.uz) + marketing — see docs/INTEGRATION_PLAN.md
+  siteSettings        SiteSettings?
+  courseModules       CourseModule[]
+  curriculumTopics    CurriculumTopic[]
+  mentorProfiles      MentorProfile[]
+  contentRevisions    ContentRevision[]
+  posts               Post[]
+  testimonials        Testimonial[]
+  galleryItems        GalleryItem[]
+  siteStats           SiteStat[]
+  faqs                Faq[]
+  conversations       Conversation[]
+  surveys             Survey[]
+  surveyResponses     SurveyResponse[]
+  messageTemplates    MessageTemplate[]
+  telegramLinkTokens  TelegramLinkToken[]
+  integrationAccounts IntegrationAccount[]
 
   @@index([createdAt])
 }
 
 model User {
-  staffDocuments StaffDocument[]
-  id             String        @id @default(cuid())
-  organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
-  fullName       String
-  email          String        @unique
-  phone          String?
-  passwordHash   String
+  staffDocuments    StaffDocument[]
+  id                String          @id @default(cuid())
+  organizationId    String?
+  organization      Organization?   @relation(fields: [organizationId], references: [id])
+  fullName          String
+  email             String          @unique
+  phone             String?
+  passwordHash      String
   /// Admin bergan parol, AES-256-GCM bilan shifrlangan (lib/password-vault.ts) — faqat `users.passwords`
   /// (Super admin) ko'radi. Foydalanuvchi parolini o'zi almashtirsa — null.
-  passwordEnc    String?
+  passwordEnc       String?
   /// Xodimning o'z rasmi (/uploads/...)
-  avatarUrl      String?
-  role           Role          @default(MANAGER)
-  status         UserStatus    @default(ACTIVE)
-  lastLoginAt    DateTime?
+  avatarUrl         String?
+  role              Role            @default(MANAGER)
+  status            UserStatus      @default(ACTIVE)
+  lastLoginAt       DateTime?
   /// When the user (or a reset) last changed the password themselves.
   passwordChangedAt DateTime?
   /// Two-factor (TOTP): secret encrypted (lib/password-vault); enabled once totpEnabledAt is set.
-  totpSecretEnc  String?
-  totpEnabledAt  DateTime?
+  totpSecretEnc     String?
+  totpEnabledAt     DateTime?
   /// Last accepted 30 s step - a code cannot be used twice.
-  totpLastStep   Int?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  deletedAt      DateTime?
+  totpLastStep      Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  deletedAt         DateTime?
 
   recoveryCodes           RecoveryCode[]
   refreshTokens           RefreshToken[]
@@ -180,20 +198,20 @@ enum UserStatus {
 }
 
 model RefreshToken {
-  id        String    @id @default(cuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String    @unique
-  userAgent String?
-  ip        String?
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
   /// One device sign-in = one session. Refresh rotates the token but keeps the sessionId.
   sessionId  String
   /// When the session began (first sign-in), kept across refreshes.
-  startedAt  DateTime @default(now())
-  lastUsedAt DateTime @default(now())
+  startedAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
   /// password | 2fa | telegram | telegram-webapp | signup
   via        String?
 
@@ -217,22 +235,22 @@ model RecoveryCode {
 // ─────────────────────────────── CRM / Leads ───────────────────────────────
 
 model Lead {
-  id                    String       @id @default(cuid())
+  id                    String        @id @default(cuid())
   organizationId        String
-  organization          Organization @relation(fields: [organizationId], references: [id])
+  organization          Organization  @relation(fields: [organizationId], references: [id])
   fullName              String
   phone                 String
   telegramUsername      String?
   region                String?
   /// Agreed price of this deal; the course price is used while empty.
-  amount                Decimal?     @db.Decimal(14, 2)
+  amount                Decimal?      @db.Decimal(14, 2)
   courseId              String?
-  course                Course?      @relation(fields: [courseId], references: [id])
-  source                LeadSource   @default(OTHER)
+  course                Course?       @relation(fields: [courseId], references: [id])
+  source                LeadSource    @default(OTHER)
   campaign              String? // ad campaign name (ManyChat webhook)
-  status                LeadStatus   @default(NEW)
+  status                LeadStatus    @default(NEW)
   assignedToId          String?
-  assignedTo            User?        @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  assignedTo            User?         @relation("LeadAssignee", fields: [assignedToId], references: [id])
   lostReason            String?
   notes                 String?
   lastContactAt         DateTime?
@@ -241,16 +259,30 @@ model Lead {
   // lead writes in, cleared by the bot's SLA checker once staff respond.
   awaitingResponseSince DateTime?
   slaAlertedAt          DateTime?
-  convertedStudentId    String?      @unique
+  convertedStudentId    String?       @unique
   branchId              String?
-  branch                Branch?      @relation(fields: [branchId], references: [id])
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  branch                Branch?       @relation(fields: [branchId], references: [id])
+  /// Module of the course the person applied for (website form / bot).
+  courseModuleId        String?
+  courseModule          CourseModule? @relation(fields: [courseModuleId], references: [id], onDelete: SetNull)
+  /// { source, medium, campaign, term, content } of the first website visit.
+  utm                   Json?
+  /// Website page the application was sent from, and the referring site.
+  landingPage           String?
+  referrer              String?
+  /// Instagram-scoped user id (IGSID) and @username when the lead wrote in Direct.
+  instagramUserId       String?
+  instagramUsername     String?
+  /// uz-latn | uz-cyrl | ru — language the person used on the site / in the bot.
+  preferredLang         String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
   deletedAt             DateTime?
 
   activities       LeadActivity[]
   telegramAccounts TelegramAccount[]
   login            User?             @relation("LeadLogin")
+  conversations    Conversation[]
 
   @@index([organizationId, status])
   @@index([organizationId, createdAt])
@@ -258,6 +290,8 @@ model Lead {
   @@index([organizationId, awaitingResponseSince])
   @@index([organizationId, branchId])
   @@index([phone])
+  @@index([organizationId, instagramUserId])
+  @@index([organizationId, nextContactAt])
 }
 
 enum LeadStatus {
@@ -335,16 +369,20 @@ model Student {
   updatedAt           DateTime      @updatedAt
   deletedAt           DateTime?
 
-  enrollments      Enrollment[]
-  studentNotes     StudentNote[]
-  attendances      Attendance[]
-  payments         Payment[]
-  telegramAccounts TelegramAccount[]
-  quizAttempts     QuizAttempt[]
-  paymentRequests  PaymentRequest[]
-  login            User?             @relation("StudentLogin")
-  coinTransactions CoinTransaction[]
-  coinRedemptions  CoinRedemption[]
+  enrollments        Enrollment[]
+  studentNotes       StudentNote[]
+  attendances        Attendance[]
+  payments           Payment[]
+  telegramAccounts   TelegramAccount[]
+  quizAttempts       QuizAttempt[]
+  paymentRequests    PaymentRequest[]
+  login              User?               @relation("StudentLogin")
+  coinTransactions   CoinTransaction[]
+  coinRedemptions    CoinRedemption[]
+  conversations      Conversation[]
+  surveyResponses    SurveyResponse[]
+  testimonials       Testimonial[]
+  telegramLinkTokens TelegramLinkToken[]
 
   @@index([organizationId, status])
   @@index([organizationId, createdAt])
@@ -391,17 +429,74 @@ model Course {
   lessonsCount   Int?
   lessonDuration Int? // minutes
   status         CourseStatus @default(ACTIVE)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  deletedAt      DateTime?
 
-  groups      Group[]
-  enrollments Enrollment[]
-  leads       Lead[]
-  planItems   CoursePlanItem[]
+  // ── Public website fields (base language: uz-latn; others in `translations`) ──
+  /// URL part: /kurslar/<slug>. Unique inside the organization.
+  slug             String?
+  shortDescription String?
+  /// Sanitized HTML (lib/sanitize.ts) — never rendered unsanitized.
+  fullDescription  String?
+  imageUrl         String?
+  /// IT | DESIGN | MARKETING | FINANCE | ACCOUNTING | BUSINESS_HR | LOGISTICS (shared/site.ts)
+  siteCategory     String?
+  hoursPractical   Int?
+  hoursTheory      Int?
+  durationWeeks    Int?
+  /// Free text, e.g. "Du-Chor-Ju, 14:00-16:00"
+  scheduleText     String?
+  format           CourseFormat?
+  /// { full: bool, monthly: bool, installments: bool, monthlyPrice?: number, note?: string }
+  paymentOptions   Json?
+  discountText     String?
+  /// Who the course is for (age, starting level).
+  audience         String?
+  /// What the graduate can do afterwards.
+  outcomes         String?
+  hasCertificate   Boolean          @default(false)
+  siteStatus       CourseSiteStatus @default(OPEN)
+  showOnSite       Boolean          @default(false)
+  sitePosition     Int              @default(0)
+  /// false → the site says "leave a request to learn the price" (price unknown / 0).
+  showPrice        Boolean          @default(false)
+  /// Old website addresses (e.g. "/Front_azapro.html") → 301 to the course page.
+  legacyPaths      String[]         @default([])
+  seoTitle         String?
+  seoDescription   String?
+  ogImageUrl       String?
+  /// { "uz-cyrl": { name, shortDescription, … }, "ru": { … } }
+  translations     Json?
 
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  groups       Group[]
+  enrollments  Enrollment[]
+  leads        Lead[]
+  planItems    CoursePlanItem[]
+  modules      CourseModule[]
+  topics       CurriculumTopic[]
+  mentors      CourseMentor[]
+  faqs         Faq[]
+  testimonials Testimonial[]
+  surveys      Survey[]
+
+  @@unique([organizationId, slug])
   @@index([organizationId, status])
   @@index([organizationId, name])
+  @@index([organizationId, showOnSite, sitePosition])
+}
+
+enum CourseFormat {
+  OFFLINE
+  ONLINE
+  HYBRID
+}
+
+enum CourseSiteStatus {
+  OPEN
+  CLOSED
+  SOON
 }
 
 enum CourseStatus {
@@ -577,6 +672,8 @@ model Group {
   enrollments      Enrollment[]
   chatConversation ChatConversation?
   lessons          Lesson[]
+  surveys          Survey[]
+  surveyResponses  SurveyResponse[]
 
   @@index([organizationId, status])
   @@index([organizationId, branchId])
@@ -656,6 +753,7 @@ model Teacher {
   expenses         Expense[]
   branches         TeacherBranch[]
   documents        StaffDocument[]
+  mentorProfile    MentorProfile?
 
   @@index([organizationId, status])
 }
@@ -1581,4 +1679,500 @@ model StaffDocument {
 
   @@index([organizationId, teacherId])
   @@index([organizationId, userId])
+}
+
+// ═══════════════════════ Public website (inventor.uz) & marketing ═══════════════════════
+// Every table is organization-scoped, so the site works as a template for any centre.
+// Text fields hold the base language (uz-latn); `translations` holds
+// { "uz-cyrl": { field: value }, "ru": { field: value } }.
+
+/// Site-wide settings, one row per organization. Logo, brand colour, phone, address,
+/// Telegram and Instagram links stay on Organization and are reused.
+model SiteSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  siteName       String?
+  tagline        String?
+  heroTitle      String?
+  heroSubtitle   String?
+  heroCta        String?
+  /// Extra phone numbers (the first one is Organization.phone).
+  phones         String[]     @default([])
+  email          String?
+  workHours      String?
+  mapEmbedUrl    String?
+  mapLat         Float?
+  mapLng         Float?
+  /// { telegram, instagram, youtube, facebook, tiktok, telegramBot }
+  socials        Json?
+  primaryColor   String?
+  accentColor    String?
+  aboutText      String?
+  legalName      String?
+  seoTitle       String?
+  seoDescription String?
+  ogImageUrl     String?
+  translations   Json?
+  updatedAt      DateTime     @updatedAt
+}
+
+/// Part of a course that can be taken (and applied for) on its own, e.g. one of the 5 accounting modules.
+model CourseModule {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  courseId       String
+  course         Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name           String
+  slug           String?
+  description    String?
+  hoursPractical Int?
+  hoursTheory    Int?
+  durationWeeks  Int?
+  price          Decimal?     @db.Decimal(14, 2)
+  showPrice      Boolean      @default(false)
+  position       Int          @default(0)
+  translations   Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  topics CurriculumTopic[]
+  leads  Lead[]
+
+  @@index([courseId, position])
+  @@index([organizationId])
+}
+
+/// One line of the public curriculum (in order); optionally inside a module.
+model CurriculumTopic {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  courseId       String
+  course         Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleId       String?
+  module         CourseModule? @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title          String
+  details        String?
+  position       Int           @default(0)
+  translations   Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([courseId, moduleId, position])
+  @@index([organizationId])
+}
+
+/// Public mentor card; linked to the CRM teacher when one exists.
+model MentorProfile {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  teacherId       String?      @unique
+  teacher         Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  fullName        String
+  slug            String?
+  photoUrl        String?
+  title           String?
+  experienceYears Int?
+  bio             String?
+  /// { telegram, instagram, linkedin, github, website }
+  socials         Json?
+  showOnSite      Boolean      @default(false)
+  position        Int          @default(0)
+  translations    Json?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  courses CourseMentor[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, showOnSite, position])
+}
+
+model CourseMentor {
+  courseId String
+  course   Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  mentorId String
+  mentor   MentorProfile @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  position Int           @default(0)
+
+  @@id([courseId, mentorId])
+  @@index([mentorId])
+}
+
+/// A change a teacher proposed (own mentor profile, own course curriculum). Applied when an admin approves.
+model ContentRevision {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  /// MENTOR_PROFILE | COURSE_CURRICULUM
+  entityType     String
+  entityId       String
+  payload        Json
+  status         RevisionStatus @default(PENDING)
+  submittedById  String
+  reviewedById   String?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  createdAt      DateTime       @default(now())
+
+  @@index([organizationId, status, createdAt])
+  @@index([entityType, entityId])
+}
+
+enum RevisionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// News / announcement. Published to the site and, optionally, the Telegram channel and Instagram.
+model Post {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  organization       Organization @relation(fields: [organizationId], references: [id])
+  slug               String
+  title              String
+  /// Sanitized HTML for the site; the Telegram / Instagram text is derived from it.
+  body               String
+  excerpt            String?
+  images             String[]     @default([])
+  category           String?
+  status             PostStatus   @default(DRAFT)
+  publishAt          DateTime?
+  publishedAt        DateTime?
+  /// SITE | TELEGRAM | INSTAGRAM
+  channels           String[]     @default(["SITE"])
+  /// BroadcastChannel.id the Telegram copy goes to (null = the centre's first active channel).
+  telegramChannelId  String?
+  /// IMAGE | CAROUSEL | REELS
+  instagramMediaType String?
+  videoUrl           String?
+  seoTitle           String?
+  seoDescription     String?
+  translations       Json?
+  createdById        String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  deletedAt          DateTime?
+
+  deliveries PostDelivery[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, status, publishedAt])
+  @@index([status, publishAt])
+}
+
+enum PostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  FAILED
+}
+
+/// Result of sending a post to one external channel.
+model PostDelivery {
+  id         String         @id @default(cuid())
+  postId     String
+  post       Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  channel    String
+  status     DeliveryStatus @default(PENDING)
+  externalId String?
+  url        String?
+  error      String?
+  attempts   Int            @default(0)
+  lockedAt   DateTime?
+  sentAt     DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([postId, channel])
+  @@index([status])
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+/// Graduate's review. Shown on the site once APPROVED.
+model Testimonial {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  authorName     String
+  courseId       String?
+  course         Course?        @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  studentId      String?
+  student        Student?       @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  text           String
+  rating         Int?
+  photoUrl       String?
+  videoUrl       String?
+  /// Where the graduate works now.
+  workplace      String?
+  /// STUDENT (left in the cabinet / bot) | STAFF (entered in the CRM)
+  source         String         @default("STAFF")
+  status         RevisionStatus @default(PENDING)
+  position       Int            @default(0)
+  translations   Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  @@index([organizationId, status, position])
+}
+
+/// Photos: classrooms, certificate samples, events.
+model GalleryItem {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// CLASSROOM | CERTIFICATE | EVENT
+  kind           String       @default("CLASSROOM")
+  imageUrl       String
+  caption        String?
+  showOnSite     Boolean      @default(true)
+  position       Int          @default(0)
+  translations   Json?
+  createdAt      DateTime     @default(now())
+  deletedAt      DateTime?
+
+  @@index([organizationId, kind, position])
+}
+
+/// "Why us" numbers on the home page (e.g. "1200+" graduates).
+model SiteStat {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  value          String
+  label          String
+  position       Int          @default(0)
+  translations   Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, position])
+}
+
+model Faq {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// null = general FAQ (home page)
+  courseId       String?
+  course         Course?      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  question       String
+  answer         String
+  showOnSite     Boolean      @default(true)
+  position       Int          @default(0)
+  translations   Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  @@index([organizationId, courseId, position])
+}
+
+// ─────────────── Conversations: Telegram bot chats, Instagram Direct & comments ───────────────
+
+model Conversation {
+  id             String              @id @default(cuid())
+  organizationId String
+  organization   Organization        @relation(fields: [organizationId], references: [id])
+  channel        ConversationChannel
+  /// Telegram chat id | Instagram-scoped user id | Instagram comment id
+  externalId     String
+  title          String?
+  username       String?
+  leadId         String?
+  lead           Lead?               @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  studentId      String?
+  student        Student?            @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  /// Staff member handling it (no FK, like Broadcast.createdByUserId).
+  assignedToId   String?
+  /// For comments: the Instagram media (post) id and permalink.
+  mediaId        String?
+  mediaUrl       String?
+  lastMessageAt  DateTime            @default(now())
+  /// Last message FROM the person — Instagram allows replies for 24 h after it.
+  lastInboundAt  DateTime?
+  unreadCount    Int                 @default(0)
+  closedAt       DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  messages ConversationMessage[]
+
+  @@unique([organizationId, channel, externalId])
+  @@index([organizationId, lastMessageAt])
+  @@index([leadId])
+  @@index([studentId])
+}
+
+enum ConversationChannel {
+  TELEGRAM
+  INSTAGRAM_DM
+  INSTAGRAM_COMMENT
+}
+
+model ConversationMessage {
+  id             String           @id @default(cuid())
+  organizationId String
+  conversationId String
+  conversation   Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction      MessageDirection
+  text           String?
+  /// photo | video | document | voice | sticker | story_mention …
+  mediaType      String?
+  mediaUrl       String?
+  /// Telegram message_id / Instagram mid / comment id — idempotency for webhooks.
+  externalId     String?
+  status         MessageStatus    @default(RECEIVED)
+  error          String?
+  sentById       String?
+  createdAt      DateTime         @default(now())
+
+  @@unique([conversationId, externalId])
+  @@index([conversationId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+enum MessageDirection {
+  IN
+  OUT
+}
+
+enum MessageStatus {
+  RECEIVED
+  PENDING
+  SENT
+  FAILED
+}
+
+// ─────────────── Feedback: surveys (NPS), templates ───────────────
+
+model Survey {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  title          String
+  description    String?
+  /// [{ id, type: 'nps'|'rating'|'text'|'choice', text, options?: string[], required?: bool }]
+  questions      Json
+  /// MANUAL | MODULE_END | COURSE_END | FEEDBACK_REQUEST
+  trigger        String       @default("MANUAL")
+  courseId       String?
+  course         Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  groupId        String?
+  group          Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  status         SurveyStatus @default(DRAFT)
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  responses SurveyResponse[]
+
+  @@index([organizationId, status])
+}
+
+enum SurveyStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+/// One row per invited student; filled in when they answer (cabinet or Telegram link).
+model SurveyResponse {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  surveyId       String
+  survey         Survey       @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  groupId        String?
+  group          Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  /// sha256 of the one-time answer token (link sent by Telegram).
+  tokenHash      String       @unique
+  answers        Json?
+  nps            Int?
+  invitedAt      DateTime     @default(now())
+  /// Telegram delivery of the invitation (null = not sent / no Telegram).
+  deliveredAt    DateTime?
+  submittedAt    DateTime?
+  /// Low score (0-6) alert sent to admins.
+  alertedAt      DateTime?
+
+  @@unique([surveyId, studentId, groupId])
+  @@index([organizationId, submittedAt])
+}
+
+/// Editable message texts: reminders, follow-ups, survey invitations…
+model MessageTemplate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// System templates have a fixed code (LESSON_REMINDER, PAYMENT_DUE, ABSENCE, SURVEY_INVITE,
+  /// FEEDBACK_REQUEST, IG_COMMENT_AUTOREPLY …); custom ones have none.
+  code           String?
+  name           String
+  body           String
+  active         Boolean      @default(true)
+  translations   Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  @@unique([organizationId, code])
+}
+
+/// One-time t.me/<bot>?start=link_<token> link that ties a student's Telegram to their CRM profile.
+model TelegramLinkToken {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  tokenHash      String       @unique
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdById    String?
+  expiresAt      DateTime
+  usedAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([studentId])
+}
+
+/// Connection to an external platform (Meta: Facebook page + Instagram business account).
+/// The access token may come from env (META_PAGE_ACCESS_TOKEN) or be stored here encrypted.
+model IntegrationAccount {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// META
+  provider       String
+  pageId         String?
+  igBusinessId   String?
+  igUsername     String?
+  accessTokenEnc String?
+  expiresAt      DateTime?
+  /// OK | WARNING | ERROR
+  status         String       @default("OK")
+  lastError      String?
+  lastCheckedAt  DateTime?
+  /// Last expiry warning sent (avoids repeating it every day).
+  warnedAt       DateTime?
+  meta           Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, provider])
+  @@index([igBusinessId])
+  @@index([pageId])
 }

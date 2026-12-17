@@ -11,6 +11,7 @@ import { AppError, UnauthorizedError } from '../../lib/errors';
 import { asyncHandler, ok } from '../../lib/response';
 import { notifyNewLead } from '../../lib/notifications';
 import { notifySalesTelegram, tgEscape } from '../../lib/telegram';
+import { upsertInboundLead } from '../../lib/inbound-lead';
 
 /**
  * POST /api/leads from ManyChat (or any external form).
@@ -102,90 +103,17 @@ async function handleWebhookLead(req: Request, res: Response): Promise<void> {
         ? `@${input.instagram_username.replace(/^@/, '')}`
         : 'Instagram lead';
   const igNote = input.instagram_username ? `Instagram: @${input.instagram_username.replace(/^@/, '')}` : null;
-  const phoneKey = phone.slice(-9);
 
-  const result = await prisma.$transaction(async (tx) => {
-    // Serialize concurrent inbound requests for the same phone → no duplicate leads.
-    // Same key as the Telegram bot (apps/bot/src/leads.ts) so the two channels never race.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`lead-upsert:${org.id}:${phoneKey}`}))`;
-
-    // Existing leads may have free-form phones ("90 123 45 67"): compare the last 9 digits.
-    const existingRows = await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Lead"
-      WHERE "organizationId" = ${org.id}
-        AND "deletedAt" IS NULL
-        AND right(regexp_replace("phone", '[^0-9]', '', 'g'), 9) = ${phoneKey}
-      ORDER BY ("convertedStudentId" IS NULL) DESC, "createdAt" DESC
-      LIMIT 1`;
-    const existing = existingRows[0]
-      ? await tx.lead.findUnique({ where: { id: existingRows[0].id } })
-      : null;
-
-    if (existing) {
-      const reopen = existing.status === 'LOST';
-      const details = [
-        `name: ${fullName}`,
-        `source: ${source}`,
-        input.campaign ? `campaign: ${input.campaign}` : null,
-        igNote,
-      ]
-        .filter(Boolean)
-        .join(', ');
-      const lead = await tx.lead.update({
-        where: { id: existing.id },
-        data: {
-          // Manager-curated fields (name, status, owner) are kept; we only
-          // refresh contact info and the campaign that brought them back.
-          phone,
-          campaign: input.campaign ?? undefined,
-          lastContactAt: new Date(),
-          // Response SLA (checked by the Telegram bot): keep a running clock, else start one.
-          ...(existing.awaitingResponseSince ? {} : { awaitingResponseSince: new Date(), slaAlertedAt: null }),
-          ...(reopen ? { status: 'NEW' as const, lostReason: null } : {}),
-          activities: {
-            create: [
-              { organizationId: org.id, type: 'NOTE' as const, message: `ManyChat: repeat request (${details})` },
-              ...(reopen
-                ? [
-                    {
-                      organizationId: org.id,
-                      type: 'STATUS_CHANGE' as const,
-                      message: 'Status changed: LOST → NEW (came back via ManyChat)',
-                      fromStatus: 'LOST' as const,
-                      toStatus: 'NEW' as const,
-                    },
-                  ]
-                : []),
-            ],
-          },
-        },
-      });
-      return { lead, created: false, reopened: reopen };
-    }
-
-    const lead = await tx.lead.create({
-      data: {
-        organizationId: org.id,
-        fullName,
-        phone,
-        source,
-        campaign: input.campaign ?? null,
-        notes: igNote,
-        lastContactAt: new Date(),
-        awaitingResponseSince: new Date(),
-        activities: {
-          create: {
-            organizationId: org.id,
-            type: 'CREATED',
-            message: input.campaign ? `Lead created via ManyChat (campaign: ${input.campaign})` : 'Lead created via ManyChat',
-          },
-        },
-      },
-    });
-    return { lead, created: true, reopened: false };
+  // Shared inbound rules (one lead per phone, LOST → NEW, SLA) — lib/inbound-lead.ts.
+  const { lead, created, reopened } = await upsertInboundLead(org.id, {
+    fullName,
+    phone,
+    source,
+    channel: 'ManyChat',
+    campaign: input.campaign ?? null,
+    notes: igNote,
+    instagramUsername: input.instagram_username?.replace(/^@/, '') ?? null,
   });
-
-  const { lead, created, reopened } = result;
   await prisma.activityLog
     .create({
       data: {

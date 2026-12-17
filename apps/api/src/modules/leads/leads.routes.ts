@@ -11,6 +11,7 @@ import { logActivity } from '../../lib/audit';
 import { notifyNewLead } from '../../lib/notifications';
 import { sendCsv } from '../../lib/csv';
 import { addBranchFilter, assertBranch, assertBranchAccess, branchForCreate } from '../../lib/branch';
+import { assertOwnLead, ownLeadsCondition } from '../../lib/lead-scope';
 import type { Prisma } from '@prisma/client';
 import { LEAD_PIPELINE, LeadSource, LeadStatus } from '@edu-crm/shared';
 
@@ -103,15 +104,21 @@ async function assertLeadRefs(organizationId: string, refs: { courseId?: string 
   }
 }
 
-/** Which leads the user may see: those of their branches. */
+/**
+ * Which leads the user may see: those of their branches; without `leads.all`
+ * (operators) only the ones assigned to them plus new, unassigned ones.
+ */
 function leadScope(where: Record<string, unknown>, req: import('express').Request) {
   addBranchFilter(where, req);
+  const own = ownLeadsCondition(req);
+  if (own) where.AND = [...((where.AND as unknown[]) ?? []), own];
   return where;
 }
 
 /** Single lead: same rules as the lists. */
-function assertLeadAccess(req: import('express').Request, lead: { branchId: string | null }) {
+function assertLeadAccess(req: import('express').Request, lead: { branchId: string | null; assignedToId: string | null }) {
   assertBranchAccess(req, lead.branchId);
+  assertOwnLead(req, lead);
 }
 
 /**
