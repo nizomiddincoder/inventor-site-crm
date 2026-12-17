@@ -126,6 +126,20 @@ const envSchema = z.object({
   TELEGRAM_LEADS_CHAT_ID: emptyAsUndefined(
     z.string().regex(/^-?\d+$/, 'TELEGRAM_LEADS_CHAT_ID must be a numeric chat id')
   ),
+
+  // ── Public website (docs/INTEGRATION_PLAN.md) ──
+  /** Organization (slug) whose content the public site shows. */
+  SITE_ORG_SLUG: emptyAsUndefined(z.string().trim().min(1)),
+  /** Public address of the site, e.g. https://inventor.uz (links, sitemap, "view on site"). */
+  SITE_URL: emptyAsUndefined(z.string().url()),
+  /** Address of the CRM, e.g. https://crm.inventor.uz (links in Telegram notifications). */
+  CRM_PUBLIC_URL: emptyAsUndefined(z.string().url()),
+  /** Where the API reaches the Next.js server to refresh cached site pages (start-all.sh sets it). */
+  WEB_INTERNAL_URL: emptyAsUndefined(z.string()),
+  /** Shared secret for that refresh call; derived from JWT_SECRET when not set. */
+  REVALIDATE_SECRET: emptyAsUndefined(z.string().min(16)),
+  /** Max size of site images (course covers, mentor photos, gallery). */
+  SITE_UPLOAD_MAX_MB: emptyAsUndefined(z.coerce.number().int().positive().max(20).default(8)),
 });
 
 const parsed = envSchema.safeParse(process.env);

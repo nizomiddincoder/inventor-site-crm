@@ -65,6 +65,7 @@ import { staffDocumentsRouter } from './modules/staff-documents/staff-documents.
 import { accountRouter } from './modules/account/account.routes';
 import { billingRouter } from './modules/billing/billing.routes';
 import { platformRouter } from './modules/platform/platform.routes';
+import { siteRouter } from './modules/site/site.routes';
 import { requireFeature, assertFeature } from './lib/plan';
 import { PLAN_FEATURES as F } from '@edu-crm/shared';
 
@@ -163,6 +164,7 @@ export function apiRouter(): Router {
   router.use('/activity', activityRouter);
   router.use('/uploads', uploadsRouter);
   router.use('/staff-documents', staffDocumentsRouter);
+  router.use('/site', siteRouter());
 
   return router;
 }

@@ -1,6 +1,6 @@
 # Inventor sayti + Lumira CRM: integratsiya rejasi (0-bosqich)
 
-Sana: 2026-12-17. Holat: **tasdiq kutilmoqda**. Bu bosqichda kod o'zgartirilmagan, faqat shu fayl yozildi.
+Sana: 2026-12-17. Holat: **tasdiqlangan**, ish `feature/site-crm` branch'ida bosqichma-bosqich (10-bo'limga qarang).
 
 ---
 
@@ -116,9 +116,14 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
 
 ## 10. Bosqichlar
 
-1. ✅ Tahlil va reja (shu fayl), tasdiq kutilmoqda.
-2. Ma'lumotlar modeli + migratsiyalar + `seed-site.ts` + transliteratsiya + umumiy `upsertInboundLead`.
-3. CRM: "Sayt" bo'limi, ruxsatlar, ContentRevision, to'ldirilmagan maydonlar vidjeti.
+1. ✅ Tahlil va reja (shu fayl) — tasdiqlandi.
+2. ✅ Ma'lumotlar modeli + migratsiyalar + `seed-site.ts` + transliteratsiya + umumiy `upsertInboundLead`.
+3. ✅ CRM: "Sayt" bo'limi, ruxsatlar, ContentRevision, to'ldirilmagan maydonlar vidjeti.
+   - API: `/api/site/*` (`apps/api/src/modules/site`) — kurslar/modullar/mavzular/mentorlar, yangiliklar, fikrlar, galereya, FAQ, raqamlar, sozlamalar, rasm yuklash (PNG/JPG/WEBP, magic-bytes, `SITE_UPLOAD_MAX_MB`), `/site/me` + `/site/revisions` (o'qituvchi taklifi → Admin tasdig'i).
+   - Matnlar oddiy matn sifatida saqlanadi (teglar kesiladi, `lib/text.ts`), havolalar faqat https/http yoki `/uploads/…`.
+   - Har tahrirdan keyin `revalidateSite()` → Next `POST /api/site-revalidate` (`x-revalidate-secret`); ulanmasa sahifalar 60 s ichida yangilanadi.
+   - `SITE_ORG_SLUG` markazi tarifidan qat'i nazar `website` funksiyasiga ega (`withSiteFeature`).
+   - CRM: `/site` (Admin), `/site/my` (o'qituvchi), kurs sahifasida «Sayt» tugmasi.
 4. Ommaviy sayt: root layoutlarni ajratish, host middleware, sahifalar, 3 til, SEO, redirectlar, "Kirish", revalidate.
 5. Lidlar: sayt formasi + Telegram bot kengaytmasi + Conversation + Inbox (Telegram).
 6. Instagram: DM, izohlar, javob, kontent joylash, token kuzatuvi.

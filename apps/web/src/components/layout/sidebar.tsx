@@ -27,6 +27,8 @@ const NAV_LABEL_KEYS: Record<string, string> = {
   '/lessons': 'nav.lessons',
   '/course-plans': 'nav.coursePlans',
   '/inbox': 'nav.inbox',
+  '/site': 'nav.site',
+  '/site/my': 'nav.siteMy',
   '/dashboard': 'nav.dashboard',
   '/leads': 'nav.leads',
   '/students': 'nav.students',

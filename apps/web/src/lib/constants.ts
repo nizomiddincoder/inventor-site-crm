@@ -24,7 +24,7 @@ import {
   Coins,
   BookOpen,
   Building2,
-  WalletCards, Lock,
+  WalletCards, Lock, Globe,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -65,6 +65,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/quizzes', label: 'Quizzes', icon: ClipboardCheck, permission: 'attendance.read', section: 'study', feature: 'materials' },
   { href: '/coins', label: 'Coins', icon: Coins, permission: 'coins.read', section: 'study', feature: 'coins' },
   { href: '/channels', label: 'Closed channels', icon: Lock, permission: 'channels.read', section: 'sales', feature: 'broadcasts' },
+  { href: '/site', label: 'Website', icon: Globe, permission: 'site.read', section: 'sales', feature: 'website' },
+  { href: '/site/my', label: 'My site profile', icon: Globe, permission: 'mentor.self', section: 'study', feature: 'website' },
   { href: '/payments', label: 'Payments', icon: CreditCard, permission: 'payments.read', section: 'finance' },
   { href: '/debts', label: 'Debts', icon: Wallet, permission: 'debts.read', section: 'finance' },
   { href: '/expenses', label: 'Expenses', icon: Receipt, permission: 'expenses.read', section: 'finance', feature: 'finance' },
@@ -96,6 +98,8 @@ export const ROUTE_PERMISSIONS: [string, Permission | null][] = [
   ['/quizzes', 'attendance.read'],
   ['/coins', 'coins.read'],
   ['/channels', 'channels.read'],
+  ['/site/my', 'mentor.self'],
+  ['/site', 'site.read'],
   ['/lessons', 'materials.write'],
   ['/course-plans', 'materials.write'],
   ['/payments', 'payments.read'],
@@ -122,6 +126,7 @@ export const ROUTE_FEATURES: [string, PlanFeature][] = [
   ['/quizzes', 'materials'],
   ['/coins', 'coins'],
   ['/channels', 'broadcasts'],
+  ['/site', 'website'],
   ['/expenses', 'finance'],
   ['/incomes', 'finance'],
   ['/reports', 'reports'],

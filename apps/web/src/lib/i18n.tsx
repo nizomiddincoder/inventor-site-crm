@@ -7,6 +7,7 @@ import { ru, RU_ENUMS, MSG_RU } from './i18n-ru';
 import { secUz, secEn, secRu, secMsgUz, secMsgRu } from './i18n-security';
 import { rahbarUz, rahbarEn, rahbarRu } from './i18n-rahbar';
 import { leadsUz, leadsEn, leadsRu } from './i18n-leads';
+import { siteUz, siteEn, siteRu, siteMsgUz, siteMsgRu } from './i18n-site';
 
 export type Lang = 'uz' | 'ru' | 'en';
 
@@ -2030,10 +2031,12 @@ interface I18nContextValue {
 }
 
 // Sessions / two-factor / password recovery / custom chat groups live in their own file.
-Object.assign(uz, secUz, rahbarUz, leadsUz);
-Object.assign(en, secEn, rahbarEn, leadsEn);
-Object.assign(ru, secRu, rahbarRu, leadsRu);
+Object.assign(uz, secUz, rahbarUz, leadsUz, siteUz);
+Object.assign(en, secEn, rahbarEn, leadsEn, siteEn);
+Object.assign(ru, secRu, rahbarRu, leadsRu, siteRu);
 Object.assign(MSG_UZ, secMsgUz);
+for (const [k, v] of Object.entries(siteMsgUz)) MSG_UZ[k] ??= v;
+for (const [k, v] of Object.entries(siteMsgRu)) MSG_RU[k] ??= v;
 Object.assign(MSG_RU, secMsgRu);
 
 const I18nContext = createContext<I18nContextValue>({

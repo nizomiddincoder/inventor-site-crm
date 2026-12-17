@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft, Globe, Pencil } from 'lucide-react';
 import { formatCurrency, formatDate } from '@edu-crm/shared';
 import { useApiQuery } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
@@ -11,7 +11,7 @@ import { api } from '@/lib/api';
 import { useToast } from '@/components/toast';
 import { useI18n } from '@/lib/i18n';
 import { PageHeader } from '@/components/layout/page-header';
-import { Badge, Button, Card, CardHeader, ErrorState, Field, Input, Skeleton, Textarea } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, CardHeader, ErrorState, Field, Input, Skeleton, Textarea } from '@/components/ui';
 import { Dialog } from '@/components/dialog';
 import { STATUS_BADGE_COLORS } from '@/lib/constants';
 import { GroupDot } from '@/components/group-color';
@@ -42,7 +42,7 @@ interface CourseDetail {
 export default function CourseDetailPage() {
   const params = useParams<{ id: string }>();
   const { t, tEnum, tMsg } = useI18n();
-  const { can } = useAuth();
+  const { can, hasFeature } = useAuth();
   const toast = useToast();
   const { data, loading, error, refetch } = useApiQuery<CourseDetail>(`/courses/${params.id}`);
   const [editOpen, setEditOpen] = useState(false);
@@ -114,6 +114,11 @@ export default function CourseDetailPage() {
         actions={
           <div className="flex items-center gap-2">
             <Badge color={STATUS_BADGE_COLORS[data.status]}>{tEnum('courseStatus', data.status)}</Badge>
+            {can('site.read') && hasFeature('website') ? (
+              <ButtonLink href={`/site/courses/${data.id}`} variant="outline">
+                <Globe className="h-4 w-4" /> {t('site.course.siteTab')}
+              </ButtonLink>
+            ) : null}
             {can('courses.write') ? (
               <Button variant="outline" onClick={openEdit}>
                 <Pencil className="h-4 w-4" /> {t('common.edit')}

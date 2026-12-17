@@ -29,6 +29,15 @@ export function invalidatePlan(organizationId?: string): void {
   else cache.clear();
 }
 
+/**
+ * The centre the public site belongs to (SITE_ORG_SLUG) always has the website
+ * feature, whatever its tariff says — the site would be unmanageable otherwise.
+ */
+export function withSiteFeature(features: string[], orgSlug: string | null | undefined): string[] {
+  if (env.SITE_ORG_SLUG && orgSlug === env.SITE_ORG_SLUG && !features.includes('website')) return [...features, 'website'];
+  return features;
+}
+
 export async function getOrgPlan(organizationId: string): Promise<OrgPlan> {
   if (!env.TARIFFS_ENABLED) {
     return { tariffId: null, tariffCode: null, tariffName: null, features: null, limits: UNLIMITED };
@@ -38,6 +47,7 @@ export async function getOrgPlan(organizationId: string): Promise<OrgPlan> {
   const org = await prisma.organization.findUnique({
     where: { id: organizationId },
     select: {
+      slug: true,
       planStatus: true,
       tariff: { select: { id: true, code: true, name: true, features: true, maxStudents: true, maxBranches: true, maxUsers: true } },
     },
@@ -50,7 +60,7 @@ export async function getOrgPlan(organizationId: string): Promise<OrgPlan> {
           tariffId: t.id,
           tariffCode: t.code,
           tariffName: t.name,
-          features: t.features,
+          features: withSiteFeature(t.features, org?.slug),
           limits: { students: t.maxStudents, branches: t.maxBranches, users: t.maxUsers },
         };
   cache.set(organizationId, { at: Date.now(), plan });

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { withSiteFeature } from '../../lib/plan';
 import { prisma } from '../../lib/prisma';
 import { ok, asyncHandler } from '../../lib/response';
 import { AppError, UnauthorizedError, BadRequestError, NotFoundError, ConflictError } from '../../lib/errors';
@@ -34,6 +35,7 @@ export const authRouter = Router();
 const ORG_SELECT = {
   id: true,
   name: true,
+  slug: true,
   logoUrl: true,
   brandColor: true,
   planStatus: true,
@@ -168,6 +170,7 @@ function withOrganization(
     organization?: {
       id: string;
       name: string;
+      slug?: string | null;
       logoUrl: string | null;
       brandColor: string | null;
       planStatus: string;
@@ -197,7 +200,7 @@ function withOrganization(
           tariffCode: org.tariff?.code ?? null,
           tariffName: org.tariff?.name ?? null,
           // null = every feature (demo, or a centre without a tariff) — see lib/plan.ts
-          features: !env.TARIFFS_ENABLED || !org.tariff || org.planStatus === 'TRIAL' ? null : org.tariff.features,
+          features: !env.TARIFFS_ENABLED || !org.tariff || org.planStatus === 'TRIAL' ? null : withSiteFeature(org.tariff.features, org.slug),
           accessBlocked: blockReasonFor(org),
         }
       : null,
