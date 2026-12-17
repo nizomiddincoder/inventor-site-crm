@@ -35,7 +35,7 @@ export default async function CoursesPage({ params }: Props) {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((c, i) => (
             <div key={c.id} data-category={c.siteCategory ? categorySlug(c.siteCategory as (typeof SITE_CATEGORIES)[number]) : ''}>
-              <CourseCard course={c} lang={lang} t={t} priority={i < 3} />
+              <CourseCard course={c} lang={lang} t={t} priority={i < 3} heading="h2" />
             </div>
           ))}
         </div>

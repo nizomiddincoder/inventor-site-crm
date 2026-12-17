@@ -31,7 +31,7 @@ export default async function NewsPage({ params, searchParams }: Props) {
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.items.map((p) => (
-              <PostCard key={p.id} post={p} lang={lang} t={t} />
+              <PostCard key={p.id} post={p} lang={lang} t={t} heading="h2" />
             ))}
           </div>
         )}

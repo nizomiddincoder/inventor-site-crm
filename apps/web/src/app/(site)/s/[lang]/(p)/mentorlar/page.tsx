@@ -25,7 +25,7 @@ export default async function MentorsPage({ params }: Props) {
       <Container className="py-10 sm:py-14">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {mentors.map((m) => (
-            <MentorCard key={m.id} mentor={m} lang={lang} t={t} />
+            <MentorCard key={m.id} mentor={m} lang={lang} t={t} heading="h2" />
           ))}
         </div>
       </Container>

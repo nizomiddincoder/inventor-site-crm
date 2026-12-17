@@ -9,7 +9,8 @@ import { adminChatIds, broadcast, type SendHtml } from './notify';
  * ManyChat webhook). Any staff action on it afterwards — a LeadActivity or an
  * ActivityLog row with a userId (call/note/status change/edit/convert in the
  * CRM) — counts as a response and stops the clock. If nobody responds within
- * LEAD_SLA_MINUTES, org admins get one Telegram alert (slaAlertedAt).
+ * LEAD_SLA_MINUTES, org admins get one Telegram alert (slaAlertedAt). The operator the lead is
+ * assigned to gets it too (Telegram, if linked, and in the CRM).
  */
 
 function localMinutes(now: Date, timeZone: string): number {
@@ -117,11 +118,19 @@ export async function runSlaCheck(
     ].filter(Boolean);
 
     chats ??= await adminChatIds(org.id);
-    const delivered = await broadcast(send, chats, lines.join('\n'));
+    const operatorChats = lead.assignedToId
+      ? (await prisma.telegramAccount.findMany({ where: { organizationId: org.id, userId: lead.assignedToId }, select: { chatId: true } })).map((a) => a.chatId.toString())
+      : [];
+    const delivered = await broadcast(send, [...new Set([...chats, ...operatorChats])], lines.join('\n'));
 
     // In-app copy for org admins (also covers admins who never linked the bot).
     const admins = await prisma.user.findMany({
-      where: { organizationId: org.id, role: 'ORG_ADMIN', status: 'ACTIVE', deletedAt: null },
+      where: {
+        organizationId: org.id,
+        status: 'ACTIVE',
+        deletedAt: null,
+        OR: [{ role: 'ORG_ADMIN' }, ...(lead.assignedToId ? [{ id: lead.assignedToId }] : [])],
+      },
       select: { id: true },
     });
     if (admins.length) {

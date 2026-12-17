@@ -1,15 +1,13 @@
 import { NotificationType, Role } from '@edu-crm/shared';
-import { env } from '../config/env';
 import { prisma } from './prisma';
 import { logger } from './logger';
 import { notifyOrgRoles, notifyUser } from './notifications';
-import { notifySalesTelegram, sendTelegramMessage, tgEscape } from './telegram';
+import { sendTelegramMessage, tgEscape } from './telegram';
 import { groupTargets, inviteToSurvey, templateText } from './feedback';
 
 /**
  * Reminders and automatic feedback (stage 7), run every minute from server.ts:
- *  - lead SLA: nobody answered a new request in LEAD_SLA_MINUTES (15) → the operator
- *    (or, for unassigned leads, the sales team) is alerted once;
+ *  (the 15-minute lead SLA alert is the bot's job: apps/bot/src/sla.ts)
  *  - next call: the lead's «next contact» time came → its operator is reminded once;
  *  - absence: a student marked ABSENT gets one Telegram message (ABSENCE template);
  *  - module / course end surveys (every 15 min): active surveys with trigger MODULE_END /
@@ -22,39 +20,6 @@ const DAY = 86_400_000;
 async function staffTelegram(organizationId: string, userId: string, html: string): Promise<void> {
   const accounts = await prisma.telegramAccount.findMany({ where: { organizationId, userId }, select: { chatId: true } });
   await Promise.all(accounts.map((a) => sendTelegramMessage(organizationId, a.chatId.toString(), html)));
-}
-
-export async function leadSlaAlerts(now = new Date(), organizationId?: string): Promise<number> {
-  const minutes = env.LEAD_SLA_MINUTES ?? 15;
-  const leads = await prisma.lead.findMany({
-    where: {
-      organizationId,
-      deletedAt: null,
-      slaAlertedAt: null,
-      status: { notIn: ['ENROLLED', 'LOST'] },
-      awaitingResponseSince: { lte: new Date(now.getTime() - minutes * 60_000), gte: new Date(now.getTime() - 3 * DAY) },
-    },
-    select: { id: true, organizationId: true, fullName: true, phone: true, source: true, assignedToId: true, awaitingResponseSince: true },
-    take: 100,
-  });
-  let sent = 0;
-  for (const l of leads) {
-    const claimed = await prisma.lead.updateMany({ where: { id: l.id, slaAlertedAt: null, awaitingResponseSince: l.awaitingResponseSince }, data: { slaAlertedAt: now } });
-    if (!claimed.count) continue;
-    sent++;
-    const waited = Math.round((now.getTime() - l.awaitingResponseSince!.getTime()) / 60_000);
-    const title = `Javobsiz lid: ${l.fullName} (${waited} daq.)`;
-    const html = `⏰ <b>${waited} daqiqadan beri javob yo'q</b>\n👤 ${tgEscape(l.fullName)} · ${tgEscape(l.phone)}\n📍 ${tgEscape(l.source)}`;
-    const input = { type: NotificationType.NEW_LEAD, title, message: `${l.phone} · ${l.source}`, entityType: 'Lead', entityId: l.id };
-    if (l.assignedToId) {
-      await notifyUser(l.organizationId, l.assignedToId, input);
-      await staffTelegram(l.organizationId, l.assignedToId, html);
-    } else {
-      await notifyOrgRoles(l.organizationId, [Role.MANAGER, Role.OPERATOR, Role.CALL_CENTER], input);
-      await notifySalesTelegram(l.organizationId, html);
-    }
-  }
-  return sent;
 }
 
 export async function nextCallReminders(now = new Date(), organizationId?: string): Promise<number> {
@@ -174,7 +139,6 @@ export async function runEngagementJobs(now = new Date()): Promise<void> {
   if (running) return;
   running = true;
   try {
-    await leadSlaAlerts(now);
     await nextCallReminders(now);
     await absenceNotices(now);
     if (now.getTime() - lastSurveyRun >= 15 * 60_000) {

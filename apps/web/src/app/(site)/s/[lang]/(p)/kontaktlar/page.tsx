@@ -77,19 +77,19 @@ export default async function ContactsPage({ params }: Props) {
       <PageHero title={t('contacts.title')} crumbs={[{ label: t('nav.home'), href: href(lang, '/') }, { label: t('nav.contacts') }]} />
       <Container className="grid gap-10 py-10 sm:py-14 lg:grid-cols-2">
         <div>
-          <dl className="space-y-5">
+          <ul className="space-y-5">
             {rows.map((r, i) => (
-              <div key={i} className="flex gap-4">
+              <li key={i} className="flex gap-4">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:var(--sp-soft)]">
                   <r.icon className="h-5 w-5 text-[color:var(--sp)]" aria-hidden />
                 </span>
                 <div>
-                  <dt className="text-sm text-gray-500">{r.label}</dt>
-                  <dd className="text-gray-900">{r.body}</dd>
+                  <p className="text-sm text-gray-600">{r.label}</p>
+                  <div className="text-gray-900">{r.body}</div>
                 </div>
-              </div>
+              </li>
             ))}
-          </dl>
+          </ul>
           <div id="ariza" className="mt-10 scroll-mt-24 rounded-3xl bg-[color:var(--sp)] p-6 text-white sm:p-8">
             <h2 className="text-xl font-extrabold">{t('home.contactUs')}</h2>
             <p className="mt-2 text-white/85">{t('home.contactText')}</p>

@@ -152,12 +152,16 @@ Mavjud bot scheduler'iga (har daqiqa, idempotent `JobRun`) yangi vazifalar qo'sh
    - Past baho (0–6) — darhol Admin va Rahbarga (CRM bildirishnoma + Telegram). 9–10 bergan va rozilik bildirgan o'quvchining fikri «Sayt → Fikrlar»ga moderatsiya uchun tushadi.
    - Shablonlar (uz/ru, o'zgaruvchilar bilan, o'chirib qo'yish mumkin): so'rovnoma taklifi, darsga kelmaganlik, Instagram izohiga avtomatik Direct. Dars va to'lov eslatmalari — botda (avvaldan bor).
    - Ommaviy xabar CRM'dan: guruhlar / barcha o'quvchilar, darhol yoki vaqt belgilab — botning broadcast navbati orqali, hisobot muallif Telegram'iga.
-   - Eslatmalar (lib/engagement.ts, har daqiqada): lid SLA (LEAD_SLA_MINUTES=15 — operatorga yoki sotuv guruhiga, bir marta; xodim harakati SLA'ni to'xtatadi), «keyingi qo'ng'iroq» vaqti kelganda operatorga, darsga kelmagan o'quvchiga Telegram (10 daqiqa kechikish bilan, bir marta).
+   - Lid SLA (15 daq.) — botdagi mavjud tekshiruv (pps/bot/src/sla.ts): endi biriktirilgan operatorga ham (Telegram + CRM). Xodim harakati (qo'ng'iroq, izoh, holat) SLA'ni to'xtatadi.
+   - Eslatmalar (lib/engagement.ts, har daqiqada): «keyingi qo'ng'iroq» vaqti kelganda operatorga, darsga kelmagan o'quvchiga Telegram (10 daqiqa kechikish bilan, bir marta).
    - Marketing hisobot (/marketing, Admin va Rahbar): kanallar va UTM kampaniyalar bo'yicha lidlar va konversiya, kurslarga qiziqish, operatorlar (lidlar, o'quvchi bo'lgan, yo'qotilgan, birinchi javob vaqti, SLA buzilishi), kunlik lidlar, NPS (umumiy va kurslar bo'yicha), yozishmalar soni.
    - «Kontent» kalendari — «Sayt → Yangiliklar» (6-bosqich). SMS — faqat interfeys (lib/sms.ts, provayder keyin ulanadi).
    - Migratsiya 20261218110000_feedback (qo'shuvchi): Lead.nextContactRemindedAt, Attendance.absenceNotifiedAt, SurveyResponse.moduleKey; shu relizda qo'shilgan SurveyResponse jadvalining unique kaliti moduleKey bilan kengaytirildi (ma'lumot o'zgarmaydi).
    - Testlar: eedback.test.ts (9).
-8. Testlar, Lighthouse, `docs/DEPLOY.md`, Railway qo'llanmasi.
+8. ✅ Testlar, Lighthouse, `docs/DEPLOY.md`, Railway qo'llanmasi.
+   - docs/DEPLOY.md: xizmatlar, o'zgaruvchilar, domenlar (inventor.uz → sayt, crm.inventor.uz → CRM), DNS, Volume, Telegram, Instagram/Meta, health-check, zaxira, muammolar.
+   - Lighthouse (mobil, lokal prod build): bosh sahifa 97/100/100/100, kurslar 94/100/100/100, kurs sahifasi 97/100/100/100, mentorlar 94/100/100/100 (tezlik/kirish qulayligi/best practices/SEO). Sayt o'z kichik CSS'iga ega (	ailwind.site.config.ts, 82 → 30 KB).
+   - Testlar: API 171 (5 ta eski, bu ishdan oldingi xatolar — pi.test rollar, payment-requests ×3, quizzes), bot 135.
 
 ## 11. Xavflar
 

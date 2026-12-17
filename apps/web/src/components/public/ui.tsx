@@ -135,7 +135,7 @@ export function PageHero({ title, text, crumbs }: { title: string; text?: string
 
 export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
   return (
-    <nav aria-label="breadcrumb" className="mb-4 text-sm text-gray-500">
+    <nav aria-label="breadcrumb" className="mb-4 text-sm text-gray-600">
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-1.5">
@@ -183,7 +183,8 @@ export function StatusBadge({ status, t }: { status: CourseCardData['siteStatus'
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{t(`course.status.${status}`)}</span>;
 }
 
-export function CourseCard({ course, lang, t, priority }: { course: CourseCardData; lang: PublicLang; t: T; priority?: boolean }) {
+/** heading: h2 on list pages (right under the page h1), h3 inside a section. */
+export function CourseCard({ course, lang, t, priority, heading: H = 'h3' }: { course: CourseCardData; lang: PublicLang; t: T; priority?: boolean; heading?: 'h2' | 'h3' }) {
   const name = tx(course, 'name', lang) ?? course.name;
   const short = tx(course, 'shortDescription', lang);
   const cat = categoryLabel(course.siteCategory, lang);
@@ -205,7 +206,7 @@ export function CourseCard({ course, lang, t, priority }: { course: CourseCardDa
       </div>
       <div className="flex flex-1 flex-col p-5">
         {cat ? <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--sp)]">{cat}</p> : null}
-        <h3 className="mt-1 text-lg font-bold text-gray-900 group-hover:text-[color:var(--sp)]">{name}</h3>
+        <H className="mt-1 text-lg font-bold text-gray-900 group-hover:text-[color:var(--sp)]">{name}</H>
         {short ? <p className="mt-2 line-clamp-3 text-sm text-gray-600">{short}</p> : null}
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-gray-500">
           {course.durationWeeks ? (
@@ -238,7 +239,7 @@ export function CourseCard({ course, lang, t, priority }: { course: CourseCardDa
   );
 }
 
-export function MentorCard({ mentor, lang, t }: { mentor: Mentor; lang: PublicLang; t: T }) {
+export function MentorCard({ mentor, lang, t, heading: H = 'h3' }: { mentor: Mentor; lang: PublicLang; t: T; heading?: 'h2' | 'h3' }) {
   const name = tx(mentor, 'fullName', lang) ?? mentor.fullName;
   const title = tx(mentor, 'title', lang);
   const body = (
@@ -250,7 +251,7 @@ export function MentorCard({ mentor, lang, t }: { mentor: Mentor; lang: PublicLa
           <span className="absolute inset-0 flex items-center justify-center text-4xl font-extrabold text-gray-300">{name.slice(0, 1)}</span>
         )}
       </div>
-      <h3 className="mt-3 font-bold text-gray-900">{name}</h3>
+      <H className="mt-3 font-bold text-gray-900">{name}</H>
       {title ? <p className="text-sm text-gray-600">{title}</p> : null}
       {mentor.experienceYears ? <p className="mt-1 text-xs text-gray-500">{t('mentor.experience', { n: mentor.experienceYears })}</p> : null}
     </>
@@ -328,7 +329,7 @@ export function formatDateLong(iso: string | null | undefined, lang: PublicLang)
   }
 }
 
-export function PostCard({ post, lang, t }: { post: PostCardData; lang: PublicLang; t: T }) {
+export function PostCard({ post, lang, t, heading: H = 'h3' }: { post: PostCardData; lang: PublicLang; t: T; heading?: 'h2' | 'h3' }) {
   const title = tx(post, 'title', lang) ?? post.title;
   const img = post.images[0];
   return (
@@ -338,7 +339,7 @@ export function PostCard({ post, lang, t }: { post: PostCardData; lang: PublicLa
       </div>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-xs text-gray-500">{formatDateLong(post.publishedAt, lang)}</p>
-        <h3 className="mt-1 font-bold text-gray-900 group-hover:text-[color:var(--sp)]">{title}</h3>
+        <H className="mt-1 font-bold text-gray-900 group-hover:text-[color:var(--sp)]">{title}</H>
         {tx(post, 'excerpt', lang) ? <p className="mt-2 line-clamp-3 text-sm text-gray-600">{tx(post, 'excerpt', lang)}</p> : null}
         <span className="mt-auto pt-4 text-sm font-semibold text-[color:var(--sp)]">{t('news.readMore')} →</span>
       </div>

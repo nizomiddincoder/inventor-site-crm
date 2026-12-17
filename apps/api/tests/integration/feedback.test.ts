@@ -9,7 +9,7 @@ import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 import { env } from '../../src/config/env';
 import { signAccessToken } from '../../src/lib/jwt';
-import { absenceNotices, leadSlaAlerts, nextCallReminders, surveyTriggers } from '../../src/lib/engagement';
+import { absenceNotices, nextCallReminders, surveyTriggers } from '../../src/lib/engagement';
 
 const RUN_E2E = process.env.TEST_E2E === '1';
 
@@ -53,7 +53,6 @@ describe.skipIf(!RUN_E2E)('feedback, reminders, marketing report', () => {
       TELEGRAM_BOT_TOKEN: '123456:TEST_TOKEN_FOR_STUB_xxxxxxxxxxxxxxxxx',
       TELEGRAM_LEADS_CHAT_ID: '-100777',
       SITE_URL: 'https://inventor.example',
-      LEAD_SLA_MINUTES: 15,
     });
     const app = createApp();
     await new Promise<void>((resolve) => {
@@ -170,15 +169,12 @@ describe.skipIf(!RUN_E2E)('feedback, reminders, marketing report', () => {
     expect(list.json.data.system.find((t: any) => t.code === 'IG_COMMENT_AUTOREPLY').active).toBe(false);
   });
 
-  it('lead SLA: 15 minutes without an answer alerts the operator once; a call stops it', async () => {
-    const lead = await prisma.lead.create({ data: { organizationId: ids.org, fullName: 'Kutayotgan', phone: '+998935550011', assignedToId: ids.op, awaitingResponseSince: new Date(Date.now() - 16 * 60_000) } });
-    const fresh = await prisma.lead.create({ data: { organizationId: ids.org, fullName: 'Yangi', phone: '+998935550012', awaitingResponseSince: new Date(Date.now() - 5 * 60_000) } });
-    expect(await leadSlaAlerts(new Date(), ids.org)).toBe(1);
-    expect(await leadSlaAlerts(new Date(), ids.org)).toBe(0);
-    expect(await prisma.notification.count({ where: { userId: ids.op, entityId: lead.id } })).toBe(1);
-    expect((await prisma.lead.findUniqueOrThrow({ where: { id: fresh.id } })).slaAlertedAt).toBeNull();
-    const act = await call('POST', `/leads/${lead.id}/activities`, tokens.op, { type: 'CALL', message: "Qo'ng'iroq qilindi" });
-    expect(act.status).toBe(201);
+  it("lead SLA (alerts are sent by the bot): a staff call stops the clock, the client's own words do not", async () => {
+    const lead = await prisma.lead.create({ data: { organizationId: ids.org, fullName: 'Kutayotgan', phone: '+998935550011', assignedToId: ids.op, awaitingResponseSince: new Date(Date.now() - 16 * 60_000), slaAlertedAt: new Date() } });
+    await prisma.lead.create({ data: { organizationId: ids.org, fullName: 'Yangi', phone: '+998935550012', awaitingResponseSince: new Date(Date.now() - 5 * 60_000) } });
+    expect((await call('POST', `/leads/${lead.id}/activities`, tokens.op, { type: 'CLIENT', message: 'Mijoz yana yozdi' })).status).toBe(201);
+    expect((await prisma.lead.findUniqueOrThrow({ where: { id: lead.id } })).awaitingResponseSince).not.toBeNull();
+    expect((await call('POST', `/leads/${lead.id}/activities`, tokens.op, { type: 'CALL', message: "Qo'ng'iroq qilindi" })).status).toBe(201);
     expect((await prisma.lead.findUniqueOrThrow({ where: { id: lead.id } })).awaitingResponseSince).toBeNull();
   });
 
@@ -212,7 +208,7 @@ describe.skipIf(!RUN_E2E)('feedback, reminders, marketing report', () => {
     expect(d.channels.find((c: any) => c.source === 'WEBSITE')).toMatchObject({ leads: 1, enrolled: 1, conversion: 100 });
     expect(d.utm[0]).toMatchObject({ source: 'instagram', campaign: 'qish', leads: 1 });
     expect(d.courses.find((c: any) => c.courseId === ids.course).name).toBe('Frontend');
-    expect(d.operators.find((o: any) => o.userId === ids.op)).toMatchObject({ leads: 2, slaMissed: 1 });
+    expect(d.operators.find((o: any) => o.userId === ids.op)).toMatchObject({ leads: 2, slaMissed: 1 }); // slaAlertedAt set by the bot
     expect(d.nps).toMatchObject({ answers: 2, score: 0 });
     expect((await call('GET', '/marketing/report', tokens.admin)).status).toBe(200);
     expect((await call('GET', '/marketing/report', tokens.op)).status).toBe(403);

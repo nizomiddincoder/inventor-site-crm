@@ -147,17 +147,17 @@ export default async function CoursePage({ params }: Props) {
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">{name}</h1>
             {tx(course, 'shortDescription', lang) ? <p className="mt-4 max-w-2xl text-lg text-gray-600">{tx(course, 'shortDescription', lang)}</p> : null}
             {facts.length ? (
-              <dl className="mt-8 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                 {facts.map((f, i) => (
-                  <div key={i} className="flex items-start gap-3 rounded-xl bg-white p-4 shadow-sm">
+                  <li key={i} className="flex items-start gap-3 rounded-xl bg-white p-4 shadow-sm">
                     <f.icon className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--sp)]" aria-hidden />
                     <div>
-                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{f.label}</dt>
-                      <dd className="font-semibold text-gray-900">{f.value}</dd>
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-600">{f.label}</p>
+                      <p className="font-semibold text-gray-900">{f.value}</p>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </dl>
+              </ul>
             ) : null}
           </div>
 

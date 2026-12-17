@@ -24,7 +24,7 @@ function navItems(lang: PublicLang, t: T) {
 function Logo({ boot, lang }: { boot: Bootstrap; lang: PublicLang }) {
   const name = siteName(boot, lang);
   return (
-    <Link href={href(lang, '/')} className="flex shrink-0 items-center gap-2.5" aria-label={name}>
+    <Link href={href(lang, '/')} className="flex shrink-0 items-center gap-2.5">
       {boot.organization.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={boot.organization.logoUrl} alt="" width={40} height={40} className="h-10 w-10 rounded-xl object-contain" />
@@ -40,7 +40,7 @@ export function SiteHeader({ boot, lang, t, login }: { boot: Bootstrap; lang: Pu
   const phone = boot.organization.phone;
   const items = navItems(lang, t);
   return (
-    <header className="sticky top-0 z-40 border-b border-gray-100 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-gray-100 bg-white lg:bg-white/90 lg:backdrop-blur">
       <Container className="flex h-16 items-center gap-4">
         <Logo boot={boot} lang={lang} />
         <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Asosiy">
@@ -119,7 +119,7 @@ export function SiteFooter({ boot, lang, t }: { boot: Bootstrap; lang: PublicLan
           <SocialLinks boot={boot} className="mt-4 text-white" />
         </div>
         <div>
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">{t('footer.courses')}</p>
+          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-400">{t('footer.courses')}</p>
           <ul className="grid gap-1.5 text-sm">
             {boot.courses.slice(0, 10).map((c) => (
               <li key={c.slug}>
@@ -131,7 +131,7 @@ export function SiteFooter({ boot, lang, t }: { boot: Bootstrap; lang: PublicLan
           </ul>
         </div>
         <div className="space-y-2 text-sm">
-          <p className="mb-3 font-semibold uppercase tracking-wide text-gray-500">{t('footer.company')}</p>
+          <p className="mb-3 font-semibold uppercase tracking-wide text-gray-400">{t('footer.company')}</p>
           {boot.organization.phone ? (
             <p>
               <a href={telHref(boot.organization.phone)} className="font-semibold text-white">
@@ -164,7 +164,7 @@ export function SiteFooter({ boot, lang, t }: { boot: Bootstrap; lang: PublicLan
           </p>
         </div>
       </div>
-      <p className="mx-auto mt-10 max-w-6xl px-4 text-xs text-gray-500 sm:px-6">
+      <p className="mx-auto mt-10 max-w-6xl px-4 text-xs text-gray-400 sm:px-6">
         © {year} {boot.settings.legalName ?? name}. {t('footer.rights')}
       </p>
     </footer>
@@ -176,7 +176,7 @@ export function MobileCtaBar({ boot, lang, t }: { boot: Bootstrap; lang: PublicL
   const tg = telegramUrl(boot);
   const tel = telHref(boot.organization.phone);
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 gap-2 border-t border-gray-200 bg-white/95 p-2 backdrop-blur lg:hidden" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
+    <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 gap-2 border-t border-gray-200 bg-white p-2 lg:hidden" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
       {tel ? (
         <a href={tel} className="flex min-h-[48px] flex-col items-center justify-center rounded-xl text-xs font-semibold text-gray-800 hover:bg-gray-100">
           <Phone className="h-5 w-5 text-[color:var(--sp)]" aria-hidden /> {t('mobile.call')}
