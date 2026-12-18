@@ -16,11 +16,11 @@ export function LangSwitcher({ lang }: { lang: PublicLang }) {
   }, []);
   return (
     <div className="flex items-center rounded-xl border border-gray-200 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Til / Язык">
-      {(['uz', 'uz-cyrl', 'ru'] as const).map((l) => (
+      {(['uz', 'ru'] as const).map((l) => (
         <a
           key={l}
           href={`${href(l, rest)}${search}`}
-          hrefLang={l === 'uz' ? 'uz-Latn' : l === 'uz-cyrl' ? 'uz-Cyrl' : 'ru'}
+          hrefLang={l === 'uz' ? 'uz-Latn' : 'ru'}
           lang={l === 'ru' ? 'ru' : 'uz'}
           title={FULL[l]}
           aria-current={l === lang ? 'true' : undefined}

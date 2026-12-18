@@ -13,15 +13,15 @@ export function asLang(v: string | null | undefined): BotLang {
 
 const uz = {
   'lang.ask': "Tilni tanlang / Тилни танланг / Выберите язык:",
-  'lang.saved': "Til: O'zbekcha (lotin)",
+  'lang.saved': "Til: Oʻzbekcha (lotin)",
   'welcome.new': "Assalomu alaykum! <b>{org}</b> botiga xush kelibsiz.",
   'welcome.lead':
     "Assalomu alaykum, {name}! <b>{org}</b> botiga xush kelibsiz.\nKurslar bilan tanishing, ariza qoldiring yoki savolingizni yozing — menejerimiz javob beradi.",
   'ask.name': 'Ismingizni yozing (masalan: Aziz Karimov):',
   'ask.name.bad': 'Iltimos, ismingizni harflar bilan yozing (2–60 belgi).',
-  'ask.contact': "Rahmat, <b>{name}</b>! Endi pastdagi «{button}» tugmasini bosing — menejerimiz shu raqam orqali siz bilan bog'lanadi.",
+  'ask.contact': "Rahmat, <b>{name}</b>! Endi pastdagi «{button}» tugmasini bosing — menejerimiz shu raqam orqali siz bilan bogʻlanadi.",
   'ask.contact.short': "Davom etish uchun pastdagi «{button}» tugmasini bosing.",
-  'contact.own': "Iltimos, faqat o'zingizning raqamingizni «{button}» tugmasi orqali yuboring.",
+  'contact.own': "Iltimos, faqat oʻzingizning raqamingizni «{button}» tugmasi orqali yuboring.",
   'contact.ok': "✅ Ma'lumotlaringiz qabul qilindi.",
   'btn.contact': '📱 Kontaktni ulashish',
   'btn.courses': '📚 Kurslar',
@@ -30,8 +30,8 @@ const uz = {
   'btn.info': '📞 Aloqa',
   'btn.lang': '🌐 Til',
   'btn.refresh': '🔄 Menyuni yangilash',
-  'courses.title': 'Bizning kurslar — batafsil ko\'rish uchun tanlang:',
-  'courses.none': "Hozircha kurslar ro'yxati yo'q — menejerimiz maslahat beradi.",
+  'courses.title': 'Bizning kurslar — batafsil koʻrish uchun tanlang:',
+  'courses.none': "Hozircha kurslar roʻyxati yoʻq — menejerimiz maslahat beradi.",
   'courses.choose': 'Qaysi kurs sizni qiziqtiradi?',
   'courses.unsure': '🤔 Hali aniq emas — maslahat kerak',
   'course.price': 'Narxi: {price}',
@@ -42,15 +42,15 @@ const uz = {
   'course.site': '🌐 Saytda batafsil',
   'course.back': '⬅️ Barcha kurslar',
   'course.notFound': 'Kurs topilmadi',
-  'apply.done': "✅ <b>{course}</b> kursiga arizangiz qabul qilindi.\nMenejerimiz tez orada siz bilan bog'lanadi.",
-  'apply.doneAdvice': "✅ Arizangiz qabul qilindi. Menejerimiz siz bilan bog'lanib, mos kursni tanlashga yordam beradi.",
+  'apply.done': "✅ <b>{course}</b> kursiga arizangiz qabul qilindi.\nMenejerimiz tez orada siz bilan bogʻlanadi.",
+  'apply.doneAdvice': "✅ Arizangiz qabul qilindi. Menejerimiz siz bilan bogʻlanib, mos kursni tanlashga yordam beradi.",
   'apply.toast': 'Ariza qabul qilindi',
   'ask.prompt': 'Savolingizni yozing — menejerimiz shu yerda javob beradi.',
   'msg.delivered': '✅ Xabaringiz menejerga yetkazildi. Javob shu yerga keladi.',
   'menu.choose': 'Quyidagi menyudan tanlang 👇',
   'info.empty': "Aloqa ma'lumotlari hali kiritilmagan.",
-  'link.ok': "🔗 Telegram'ingiz o'quvchi profiliga ulandi: <b>{name}</b>.\nEndi dars eslatmalari va so'rovnomalar shu yerga keladi.",
-  'link.bad': "Havola eskirgan yoki allaqachon ishlatilgan. O'quv markazidan yangi havola so'rang.",
+  'link.ok': "🔗 Telegram'ingiz oʻquvchi profiliga ulandi: <b>{name}</b>.\nEndi dars eslatmalari va soʻrovnomalar shu yerga keladi.",
+  'link.bad': "Havola eskirgan yoki allaqachon ishlatilgan. Oʻquv markazidan yangi havola soʻrang.",
 };
 
 type Key = keyof typeof uz;
@@ -119,4 +119,4 @@ export function allLangs(key: Key): string[] {
   return [...new Set(BOT_LANGS.map((l) => DICTS[l][key]))];
 }
 
-export const LANG_LABEL: Record<BotLang, string> = { 'uz-latn': "🇺🇿 O'zbekcha", 'uz-cyrl': '🇺🇿 Ўзбекча', ru: '🇷🇺 Русский' };
+export const LANG_LABEL: Record<BotLang, string> = { 'uz-latn': "🇺🇿 Oʻzbekcha", 'uz-cyrl': '🇺🇿 Ўзбекча', ru: '🇷🇺 Русский' };
