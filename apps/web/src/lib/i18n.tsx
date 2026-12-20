@@ -919,6 +919,7 @@ const uz: Record<string, string> = {
   'settings.tab.users': 'Foydalanuvchilar va rollar',
   'settings.tab.branches': 'Filiallar',
   'settings.tab.telegram': 'Telegram bot',
+  'settings.tab.integrations': 'Integratsiyalar',
   'settings.tab.rooms': 'Xonalar',
   'room.title': 'Xonalar',
   'room.subtitle': "Dars oʻtiladigan xonalar. Guruh va dars jadvalida xona tanlanadi, band xonaga ikki dars qoʻyilmaydi.",

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from './middleware/auth';
 import { metaAdminRouter, metaWebhookRouter } from './modules/meta/meta.routes';
+import { systemSettingsRouter } from './modules/system-settings/system-settings.routes';
 import { feedbackRouter, publicSurveysRouter } from './modules/feedback/feedback.routes';
 import { marketingRouter } from './modules/marketing/marketing.routes';
 import { authRouter } from './modules/auth/auth.routes';
@@ -183,6 +184,7 @@ export function apiRouter(): Router {
   router.use('/site', siteRouter());
   router.use('/inbox', inboxRouter);
   router.use('/integrations/meta', metaAdminRouter);
+  router.use('/system-settings', systemSettingsRouter);
   router.use('/feedback', feedbackRouter);
   router.use('/marketing', marketingRouter);
 

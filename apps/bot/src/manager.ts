@@ -10,6 +10,7 @@ import { BroadcastWorker } from './broadcast/worker';
 import { sendContent } from './broadcast/content';
 import { reportText } from './features/broadcast';
 import { botIdOf, decryptBotToken, webhookSecretFor } from './bot-token';
+import { loadSystemSettings } from './system-settings';
 import { webAppUrl } from './webapp';
 
 /**
@@ -94,6 +95,7 @@ export class BotManager {
     if (this.syncing) return;
     this.syncing = true;
     try {
+      await loadSystemSettings();
       const desired = await this.desired();
       const wanted = new Map(desired.map((d) => [d.orgId, d]));
 

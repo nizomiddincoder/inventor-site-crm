@@ -25,8 +25,13 @@ export function emailVerificationEnabled(): boolean {
 }
 
 let transport: nodemailer.Transporter | null = null;
+let transportSig = '';
 function smtp(): nodemailer.Transporter {
+  // Settings can change in the CRM while the server runs — rebuild the transport when they do.
+  const sig = [env.SMTP_HOST, env.SMTP_PORT, env.SMTP_SECURE, env.SMTP_USER, env.SMTP_PASS].join('|');
+  if (transport && sig !== transportSig) transport = null;
   if (!transport) {
+    transportSig = sig;
     const port = env.SMTP_PORT ?? 465;
     transport = nodemailer.createTransport({
       host: env.SMTP_HOST,

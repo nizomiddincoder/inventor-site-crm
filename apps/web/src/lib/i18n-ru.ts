@@ -904,6 +904,7 @@ export const ru: Record<string, string> = {
   'room.delete.title': 'Удалить кабинет',
   'room.delete.message': 'Кабинет «{name}» будет удалён.',
   'settings.tab.telegram': 'Telegram-бот',
+  'settings.tab.integrations': 'Интеграции',
   'tgbot.title': 'Telegram-бот вашего центра',
   'tgbot.subtitle': 'Через этого бота ученики и преподаватели регистрируются и получают напоминания и материалы',
   'tgbot.status.ACTIVE': 'Подключён',

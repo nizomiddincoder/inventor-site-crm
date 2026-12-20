@@ -6,6 +6,7 @@ import { finishEndedGroups, finishTrials } from './lib/trials';
 import { scanOverduePayments } from './lib/notifications';
 import { runPublisher } from './lib/post-publisher';
 import { checkMetaToken } from './lib/meta';
+import { startSystemSettings } from './lib/system-settings';
 import { runEngagementJobs } from './lib/engagement';
 import bcrypt from 'bcryptjs';
 
@@ -155,6 +156,8 @@ async function main(): Promise<void> {
   logger.info('Database connection OK');
 
   await ensureEnvAdmin();
+  // Integration settings saved in CRM → Settings → Integrations override the Railway variables.
+  await startSystemSettings();
 
   const app = createApp();
   const onListen = () => {

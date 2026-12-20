@@ -28,7 +28,8 @@ const TICK_MS = 60_000;
 interface Job {
   name: string;
   feature: 'telegram_bot' | 'broadcasts';
-  enabled: boolean;
+  /** Read on every tick, so CRM → Settings → Integrations can switch a job on/off without a restart. */
+  enabled: () => boolean;
   run: (inst: BotInstance) => Promise<void>;
 }
 
@@ -38,7 +39,7 @@ function jobs(): Job[] {
     {
       name: 'SLA check',
       feature: 'telegram_bot',
-      enabled: true,
+      enabled: () => true,
       run: async (inst) => {
         const r = await runSlaCheck(await inst.getOrg(), send(inst), {
           minutes: env.LEAD_SLA_MINUTES,
@@ -51,7 +52,7 @@ function jobs(): Job[] {
     {
       name: 'Broadcast scheduler',
       feature: 'broadcasts',
-      enabled: true,
+      enabled: () => true,
       run: async (inst) => {
         const started = await startDueBroadcasts(inst.orgId);
         if (started.length) {
@@ -63,7 +64,7 @@ function jobs(): Job[] {
     {
       name: 'Payment reminders',
       feature: 'telegram_bot',
-      enabled: env.PAYMENT_REMINDERS_ENABLED,
+      enabled: () => env.PAYMENT_REMINDERS_ENABLED,
       run: async (inst) => {
         const sendWithButton: SendWithButton = async (chatId, html, keyboard) => {
           try {
@@ -80,7 +81,7 @@ function jobs(): Job[] {
     {
       name: 'Weekly debtors report',
       feature: 'telegram_bot',
-      enabled: env.PAYMENT_REMINDERS_ENABLED,
+      enabled: () => env.PAYMENT_REMINDERS_ENABLED,
       run: async (inst) => {
         await runWeeklyDebtorsReport(
           await inst.getOrg(),
@@ -103,7 +104,7 @@ function jobs(): Job[] {
     {
       name: 'Paid channel expiry',
       feature: 'broadcasts',
-      enabled: true,
+      enabled: () => true,
       run: async (inst) => {
         const org = await inst.getOrg();
         await runChannelExpiry(org, telegramOps(inst.bot.api), inst.limiter, {
@@ -116,7 +117,7 @@ function jobs(): Job[] {
     {
       name: 'Paid channel audit',
       feature: 'broadcasts',
-      enabled: true,
+      enabled: () => true,
       run: async (inst) => {
         const org = await inst.getOrg();
         await runDailyAudit(org, telegramOps(inst.bot.api), inst.limiter, () => adminChatIds(org.id), { time: env.PAID_CHANNEL_AUDIT_TIME });
@@ -125,7 +126,7 @@ function jobs(): Job[] {
     {
       name: 'Quiz reports',
       feature: 'telegram_bot',
-      enabled: true,
+      enabled: () => true,
       run: async (inst) => {
         const r = await runQuizReports(await inst.getOrg(), send(inst));
         if (r.reported) logger.info({ orgId: inst.orgId, ...r }, 'quiz reports sent');
@@ -135,7 +136,7 @@ function jobs(): Job[] {
       // Course plan: after a lesson ends, its planned materials + quiz go to the students automatically.
       name: 'Plan delivery',
       feature: 'telegram_bot',
-      enabled: env.PLAN_AUTO_DELIVERY,
+      enabled: () => env.PLAN_AUTO_DELIVERY,
       run: async (inst) => {
         const r = await runPlanDelivery(await inst.getOrg(), {
           api: inst.bot.api,
@@ -149,7 +150,7 @@ function jobs(): Job[] {
     {
       name: 'Lesson reminders',
       feature: 'telegram_bot',
-      enabled: env.REMINDERS_ENABLED,
+      enabled: () => env.REMINDERS_ENABLED,
       run: async (inst) => {
         await runReminders(await inst.getOrg(), send(inst), {
           morningTime: env.REMINDER_MORNING_TIME,
@@ -175,12 +176,11 @@ export async function eachLimited<T>(items: T[], limit: number, fn: (item: T) =>
 export function startScheduler(manager: BotManager): () => void {
   const running = new Set<string>();
   const timers = jobs()
-    .filter((j) => j.enabled)
     .map((job) => {
       const tick = () =>
         eachLimited(manager.instances(), JOB_CONCURRENCY, async (inst) => {
           const key = `${job.name}:${inst.orgId}`;
-          if (running.has(key)) return;
+          if (!job.enabled() || running.has(key)) return;
           running.add(key);
           try {
             // Tariff: no bot (or no announcements / paid channels) → the job is skipped.

@@ -53,6 +53,25 @@ Barcha sirlar faqat shu yerda — kodda va repoda yo'q. To'liq ro'yxat va izohla
 
 `PORT` ni qo'lda bermang — Railway o'zi beradi.
 
+### Qaysilarini Railway'ga yozish shart emas
+
+Quyidagilarni **CRM → Sozlamalar → Integratsiyalar** sahifasida kiritish mumkin (Rahbar, asosiy markaz).
+Bazada saqlanadi, sirlar shifrlanadi, qayta deploy kerak emas (bot ~30 soniyada oladi):
+
+- Telegram: arizalar guruhi (`TELEGRAM_LEADS_CHAT_ID`), yangiliklar kanali (`TELEGRAM_CHANNEL_ID`) — bot qo'shilgan guruh/kanallar ro'yxatdan tanlanadi; bot tokeni — Sozlamalar → Telegram bot
+- Instagram: `META_APP_ID`, `META_APP_SECRET`, `META_PAGE_ACCESS_TOKEN`, `META_PAGE_ID`, `INSTAGRAM_BUSINESS_ID`, `META_WEBHOOK_VERIFY_TOKEN`
+- Webhook sirlari: `LEAD_WEBHOOK_SECRET`, `LEAD_WEBHOOK_ORG_SLUG`, `PAID_CHANNEL_WEBHOOK_SECRET` ("Yaratish" tugmasi)
+- Email: `RESEND_API_KEY`, `SMTP_*`, `MAIL_FROM`, `APP_NAME`, `EMAIL_VERIFICATION`
+- Sozlamalar: `LEAD_SLA_*`, eslatma/to'lov/qarzdor vaqtlari, test muddati, `BROADCAST_RATE_PER_SECOND` va boshqalar
+
+Sahifada kiritilgan qiymat Railway o'zgaruvchisidan **ustun**; "Tozalash" bosilsa Railway qiymatiga qaytadi,
+shuning uchun eski deploy buzilmaydi. Railway'da **faqat** quyidagilar qolishi kifoya:
+`DATABASE_URL`, `JWT_SECRET`, `NODE_ENV`, `COOKIE_SECURE`, `SITE_URL`, `CRM_PUBLIC_URL`, `FRONTEND_URL`,
+`SITE_ORG_SLUG`, `SEED_ADMIN_*` (birinchi deploy) va ixtiyoriy `BOT_TOKEN_KEY` (sirlarni shifrlash kaliti).
+Bular serverga baza o'qilishidan oldin kerak yoki boshqa sirlarni himoya qiladi.
+
+> `JWT_SECRET` (yoki `BOT_TOKEN_KEY`) ni almashtirsangiz, bazadagi sirlarni o'qib bo'lmaydi — ularni sahifada qayta kiriting.
+
 ## 3. Domenlar
 
 Railway → xizmat → Settings → **Networking → Custom Domain**: ikkalasini qo'shing:
@@ -96,14 +115,15 @@ Domen hali ulanmagan bo'lsa ham hammasi `*.up.railway.app` manzilida bitta xostd
 3. Graph API Explorer: sahifa tokeni (long-lived, 60 kun) — ruxsatlar: `instagram_basic`,
    `instagram_manage_messages`, `instagram_manage_comments`, `instagram_content_publish`,
    `pages_show_list`, `pages_messaging`, `pages_manage_metadata`.
-   `META_PAGE_ACCESS_TOKEN`, `META_PAGE_ID`, `INSTAGRAM_BUSINESS_ID` ga yozing.
+   `META_PAGE_ACCESS_TOKEN`, `META_PAGE_ID`, `INSTAGRAM_BUSINESS_ID` ni CRM → Sozlamalar → Integratsiyalar → Instagram'ga yozing.
 4. Webhooks → Instagram: Callback URL `https://crm.inventor.uz/api/meta/webhook`,
    Verify token = `META_WEBHOOK_VERIFY_TOKEN`; obuna: `messages`, `comments`.
    Har so'rov `X-Hub-Signature-256` (META_APP_SECRET) bilan tekshiriladi.
 5. Prod uchun Meta **App Review** kerak (yuqoridagi ruxsatlar). Tasdiqdan oldin faqat ilova
    rollaridagi (tester) akkauntlar bilan ishlaydi.
 6. Token muddati kuniga 2 marta tekshiriladi; 7 kun qolganda Admin va Rahbarga bildirishnoma keladi.
-   Holat: CRM → Sayt → Sozlamalar → Instagram kartasi. Yangi token → Railway'da almashtiring → redeploy.
+   Holat: CRM → Sayt → Sozlamalar → Instagram kartasi. Yangi token → CRM → Sozlamalar → Integratsiyalar'da
+   almashtiring (redeploy shart emas; bu yerdagi qiymat Railway'dagidan ustun).
 
 Instagram'ga rasm joylash uchun rasm ochiq manzilda bo'lishi kerak (`SITE_URL/uploads/...`) — shuning
 uchun Volume va `SITE_URL` majburiy.

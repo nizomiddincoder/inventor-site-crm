@@ -904,6 +904,7 @@ export const en: Record<string, string> = {
   'room.delete.title': 'Delete room',
   'room.delete.message': 'The "{name}" room will be deleted.',
   'settings.tab.telegram': 'Telegram bot',
+  'settings.tab.integrations': 'Integrations',
   'tgbot.title': "Your centre's Telegram bot",
   'tgbot.subtitle': 'Students and teachers sign up through this bot and get reminders and materials',
   'tgbot.status.ACTIVE': 'Connected',

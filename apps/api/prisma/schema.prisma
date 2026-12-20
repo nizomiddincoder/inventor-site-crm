@@ -2185,3 +2185,14 @@ model IntegrationAccount {
   @@index([igBusinessId])
   @@index([pageId])
 }
+
+/// Settings an administrator edits in CRM → Settings → Integrations (packages/shared/src/system-settings.ts).
+/// Overrides the environment variable of the same name. Secret values are AES-256-GCM encrypted (lib/system-settings.ts).
+model SystemSetting {
+  key         String   @id
+  value       String
+  secret      Boolean  @default(false)
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

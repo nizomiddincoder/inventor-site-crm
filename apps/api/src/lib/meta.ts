@@ -6,8 +6,9 @@ import { registerChannelSender } from './conversations';
 
 /**
  * Instagram through the Meta Graph API (Instagram business account + its Facebook page).
- * Every secret comes from env (META_*); the database keeps only the connection status
- * (IntegrationAccount, provider META): token expiry, last error, warnings sent.
+ * The META_* values are entered in CRM → Settings → Integrations (lib/system-settings.ts puts them
+ * into env; the Railway variables of the same name still work as a fallback). The database keeps the
+ * connection status (IntegrationAccount, provider META): token expiry, last error, warnings sent.
  */
 export function metaConfigured(): boolean {
   return Boolean(env.META_PAGE_ACCESS_TOKEN && env.INSTAGRAM_BUSINESS_ID);
@@ -174,8 +175,8 @@ export async function checkMetaToken(): Promise<MetaStatus | null> {
       title: status === 'ERROR' ? 'Instagram ulanishida xato' : 'Instagram tokeni tugayapti',
       message:
         status === 'ERROR'
-          ? `Instagram API: ${lastError}. META_PAGE_ACCESS_TOKEN ni yangilang (docs/DEPLOY.md).`
-          : `Instagram tokeni ${expiresAt?.toISOString().slice(0, 10)} da tugaydi. Yangi token oling va Railway'da META_PAGE_ACCESS_TOKEN ni almashtiring.`,
+          ? `Instagram API: ${lastError}. Sozlamalar → Integratsiyalar bo'limida Page access token ni yangilang.`
+          : `Instagram tokeni ${expiresAt?.toISOString().slice(0, 10)} da tugaydi. Yangi token oling va Sozlamalar → Integratsiyalar bo'limida almashtiring.`,
     }).catch((err: unknown) => logger.error({ err }, 'Meta token warning failed'));
   }
   return {

@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { TabsList } from '@/components/tabs';
 
-type SettingsTab = 'account' | 'organization' | 'branches' | 'rooms' | 'telegram' | 'users';
+type SettingsTab = 'account' | 'organization' | 'branches' | 'rooms' | 'telegram' | 'integrations' | 'users';
 
 /** Top-level Settings navigation; tabs the user may not open are hidden. */
 export function SettingsTabs({ active, className = 'mb-4' }: { active: SettingsTab; className?: string }) {
@@ -21,6 +21,7 @@ export function SettingsTabs({ active, className = 'mb-4' }: { active: SettingsT
           { key: 'branches', label: t('settings.tab.branches') },
           { key: 'rooms', label: t('settings.tab.rooms') },
           { key: 'telegram', label: t('settings.tab.telegram') },
+          { key: 'integrations', label: t('settings.tab.integrations') },
         ]
       : []),
     ...(can('users.manage') ? [{ key: 'users', label: t('settings.tab.users') }] : []),
