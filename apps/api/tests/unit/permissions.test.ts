@@ -22,27 +22,21 @@ describe('role & permission matrix', () => {
     expect(permissionsForRole(Role.GUEST)).toEqual([PERMISSIONS.PORTAL_GUEST]);
   });
 
-  it('super admin (ORG_ADMIN) manages staff, settings, salaries and deletes payments', () => {
+  it('the Admin (ORG_ADMIN) manages staff, settings, salaries and deletes payments, but not platform centres', () => {
     for (const p of [PERMISSIONS.USERS_MANAGE, PERMISSIONS.SETTINGS_MANAGE, PERMISSIONS.TEACHERS_SALARY, PERMISSIONS.PAYMENTS_DELETE]) {
       expect(roleHasPermission(Role.ORG_ADMIN, p)).toBe(true);
     }
     expect(roleHasPermission(Role.ORG_ADMIN, PERMISSIONS.ORGS_MANAGE)).toBe(false);
   });
 
-  it('the Rahbar (ORG_ADMIN) has no chat and no inbox; the Admin keeps both', () => {
-    for (const p of [PERMISSIONS.CHAT_USE, PERMISSIONS.INBOX_READ, PERMISSIONS.INBOX_WRITE]) {
-      expect(roleHasPermission(Role.ORG_ADMIN, p)).toBe(false);
-      expect(roleHasPermission(Role.MANAGER, p)).toBe(true);
+  it('the Admin also has chat, inbox, website and marketing: the Rahbar was merged into it', () => {
+    for (const p of [PERMISSIONS.CHAT_USE, PERMISSIONS.INBOX_READ, PERMISSIONS.INBOX_WRITE, PERMISSIONS.LEADS_WRITE, PERMISSIONS.PAYMENTS_CONFIRM, PERMISSIONS.REPORTS_READ]) {
+      expect(roleHasPermission(Role.ORG_ADMIN, p)).toBe(true);
     }
   });
 
-  it('admin (MANAGER) runs a branch but cannot manage staff, salaries or delete payments', () => {
-    for (const p of [PERMISSIONS.LEADS_WRITE, PERMISSIONS.STUDENTS_WRITE, PERMISSIONS.PAYMENTS_EDIT, PERMISSIONS.PAYMENTS_CONFIRM, PERMISSIONS.REPORTS_READ]) {
-      expect(roleHasPermission(Role.MANAGER, p)).toBe(true);
-    }
-    for (const p of [PERMISSIONS.USERS_MANAGE, PERMISSIONS.SETTINGS_MANAGE, PERMISSIONS.TEACHERS_SALARY, PERMISSIONS.PAYMENTS_DELETE]) {
-      expect(roleHasPermission(Role.MANAGER, p)).toBe(false);
-    }
+  it('the old branch Admin key has exactly the Admin permissions', () => {
+    expect(permissionsForRole(Role.MANAGER)).toEqual(permissionsForRole(Role.ORG_ADMIN));
   });
 
   it('operator takes payments but cannot edit/delete them or see reports', () => {
@@ -73,17 +67,11 @@ describe('role & permission matrix', () => {
     ]);
   });
 
-  // 2026-12-17: website & marketing — the Admin runs it, the Rahbar only sees the reports,
-  // operators see their own + unassigned leads.
-  it('website: Admin edits everything, Rahbar only sees the marketing reports', () => {
+  // 2026-12-21: website & marketing belong to the Admin, the one centre role.
+  it('website: the Admin edits everything', () => {
     for (const p of ['site.read', 'site.write', 'site.settings', 'content.publish', 'feedback.manage', 'reports.marketing', 'leads.all'] as const) {
-      expect(roleHasPermission(Role.MANAGER, p)).toBe(true);
+      expect(roleHasPermission(Role.ORG_ADMIN, p)).toBe(true);
     }
-    for (const p of ['site.read', 'site.write', 'site.settings', 'content.publish', 'feedback.manage', 'inbox.read', 'chat.use'] as const) {
-      expect(roleHasPermission(Role.ORG_ADMIN, p)).toBe(false);
-    }
-    expect(roleHasPermission(Role.ORG_ADMIN, 'reports.marketing')).toBe(true);
-    expect(roleHasPermission(Role.ORG_ADMIN, 'leads.all')).toBe(true);
   });
 
   it('operators cannot touch the website and see only their own leads', () => {
@@ -103,12 +91,10 @@ describe('role & permission matrix', () => {
     expect(roleHasPermission(Role.TEACHER, 'feedback.manage')).toBe(false);
   });
 
-  it('expenses: Super admin manages, Admin reads/adds, front line sees nothing', () => {
+  it('expenses: the Admin manages them, the front line sees nothing', () => {
     expect(roleHasPermission(Role.ORG_ADMIN, 'expenses.manage')).toBe(true);
-    expect(roleHasPermission(Role.MANAGER, 'expenses.read')).toBe(true);
-    expect(roleHasPermission(Role.MANAGER, 'expenses.write')).toBe(true);
-    expect(roleHasPermission(Role.MANAGER, 'expenses.manage')).toBe(false);
-    expect(roleHasPermission(Role.MANAGER, 'teachers.salary')).toBe(false);
+    expect(roleHasPermission(Role.ORG_ADMIN, 'expenses.write')).toBe(true);
+    expect(roleHasPermission(Role.ORG_ADMIN, 'teachers.salary')).toBe(true);
     for (const role of [Role.OPERATOR, Role.CALL_CENTER, Role.TEACHER, Role.STUDENT, Role.CASHIER]) {
       expect(roleHasPermission(role, 'expenses.read')).toBe(false);
     }

@@ -68,9 +68,9 @@ function ShareRow({ color, icon: Icon, label, count, total }: { color: string; i
 }
 
 export default function ReportsPage() {
-  const { can, user } = useAuth();
-  // the Rahbar follows money and leads; the daily teaching reports are the Admin's
-  const owner = user?.role === 'ORG_ADMIN';
+  const { can } = useAuth();
+  // the Admin sees every report
+  const owner = false;
   const { t, tEnum } = useI18n();
   const [tab, setTab] = useState<ReportTab>('revenue');
   // salaries are for those who may see them; these two tabs build their own toolbar

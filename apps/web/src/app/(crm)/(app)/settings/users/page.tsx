@@ -20,7 +20,7 @@ import { SettingsTabs } from '@/components/settings-tabs';
 import { SecretDialog, loginLink, type Credentials } from '@/components/secret-dialog';
 import { QuestionnaireField, uploadQuestionnaire } from '@/components/questionnaire-field';
 
-const MATRIX_ROLES: Role[] = [Role.ORG_ADMIN, Role.MANAGER, Role.OPERATOR, Role.TEACHER, Role.STUDENT];
+const MATRIX_ROLES: Role[] = [Role.ORG_ADMIN, Role.OPERATOR, Role.TEACHER, Role.STUDENT];
 const STAFF_ROLES = ASSIGNABLE_STAFF_ROLES as Role[];
 const ROLE_COLORS: Partial<Record<Role, 'violet' | 'blue' | 'green' | 'amber' | 'sky'>> = {
   ORG_ADMIN: 'violet',

@@ -63,9 +63,9 @@ export function Topbar({ onOpenSidebar }: { onOpenSidebar: () => void }) {
       results.groups.length ||
       results.teachers.length);
 
-  const greet = pathname === '/dashboard' && user?.role === 'ORG_ADMIN';
+  const greet = false; // the Rahbar's greeting is gone with the Rahbar
   // the branch Admin has no global search: their dashboard puts its action row in this space
-  const admin = user?.role === 'MANAGER';
+  const admin = user?.role === 'MANAGER' || user?.role === 'ORG_ADMIN';
 
   return (
     <header

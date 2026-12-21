@@ -27,7 +27,6 @@ import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Skeleton } from '@
 import { FunnelBarChart } from '@/components/charts';
 import { FINANCE_CHANGED_EVENT } from '@/components/finance/quick-money';
 import { STATUS_BADGE_COLORS } from '@/lib/constants';
-import { RahbarDashboard } from '@/components/dashboard/rahbar-dashboard';
 import { AdminDashboard } from '@/components/dashboard/admin-dashboard';
 import { OperatorDashboard } from '@/components/dashboard/operator-dashboard';
 import { L, MiniCalendar, dayKey } from '@/components/dashboard/mini-calendar';
@@ -677,6 +676,5 @@ const OPERATOR_ROLES = ['OPERATOR', 'CALL_CENTER', 'CASHIER'];
 export default function DashboardPage() {
   const { user } = useAuth();
   if (user && OPERATOR_ROLES.includes(user.role)) return <OperatorDashboard />;
-  if (user?.role === 'ORG_ADMIN') return <RahbarDashboard />;
-  return user?.role === 'MANAGER' ? <AdminDashboard /> : <ClassicDashboard />;
+  return user?.role === 'ORG_ADMIN' || user?.role === 'MANAGER' ? <AdminDashboard /> : <ClassicDashboard />;
 }

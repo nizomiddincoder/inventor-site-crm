@@ -74,7 +74,7 @@ export default function ChatPage() {
               <PageTitle title={t('nav.chat')} />
               <div className="ml-auto flex gap-1.5">
                 {/* Only the Admin makes groups of students / teachers. */}
-                {user?.role === 'MANAGER' ? (
+                {user?.role === 'MANAGER' || user?.role === 'ORG_ADMIN' ? (
                   <Button size="sm" variant="outline" onClick={() => setGroupOpen(true)}>
                     <Users className="h-4 w-4" /> {t('chat.newGroup')}
                   </Button>

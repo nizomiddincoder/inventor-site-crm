@@ -210,7 +210,7 @@ export default function OrganizationSettingsPage() {
             <Card>
               <CardHeader title={t('settings.org.roles')} subtitle={t('settings.org.rolesHint')} />
               <div className="space-y-2 px-5 py-4">
-                {(['ORG_ADMIN', 'MANAGER', 'OPERATOR', 'TEACHER'] as const).map((role) => (
+                {(['ORG_ADMIN', 'OPERATOR', 'TEACHER'] as const).map((role) => (
                   <div key={role} className="flex items-center justify-between text-sm">
                     <span className="text-gray-700">{tEnum('role', role)}</span>
                     <Link href="/settings/users" className="text-xs font-medium text-brand-600 hover:text-brand-700">

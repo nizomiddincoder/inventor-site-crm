@@ -221,7 +221,7 @@ export function Sidebar({
                     const Icon = item.icon;
                     const active = isActive(item.href);
                     // the Admin's page is a to-do board, so it is called Dashboard; for the others it stays Analytics
-                    const label = t(item.href === '/dashboard' && user?.role === 'MANAGER' ? 'nav.dashboardAdmin' : NAV_LABEL_KEYS[item.href] ?? item.label);
+                    const label = t(item.href === '/dashboard' && (user?.role === 'MANAGER' || user?.role === 'ORG_ADMIN') ? 'nav.dashboardAdmin' : NAV_LABEL_KEYS[item.href] ?? item.label);
                     return (
                       <Link
                         key={item.href}

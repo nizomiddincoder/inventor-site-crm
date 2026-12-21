@@ -5,16 +5,16 @@ import { Role } from './enums';
  * Backend is the single source of truth — the frontend only hides controls.
  *
  * Roles (2026-12-08 agreement):
- *  - ORG_ADMIN   "Super admin" — center owner, every branch, creates staff.
- *  - MANAGER     "Admin"       — branch administrator.
+ *  - ORG_ADMIN   "Admin" — runs the centre: everything, creates staff (the Rahbar was merged into it).
+ *  - MANAGER     old key of the branch Admin, same permissions; existing users are moved to ORG_ADMIN.
  *  - OPERATOR    reception / sales / calls: leads, inbox, registration, takes
  *                payments, debtors, absentees.
  *  - TEACHER     own groups only.
  *  - STUDENT     student cabinet (own data only, see `portal.self`).
  *  - CASHIER     legacy, same as OPERATOR.
  *  - CALL_CENTER legacy (merged into OPERATOR), same as OPERATOR.
- * Staff (except ORG_ADMIN / SUPER_ADMIN) are additionally limited to the
- * branches assigned to them (UserBranch) — see apps/api/src/lib/branch.ts.
+ * Staff (except SUPER_ADMIN) with branches assigned are additionally limited to those
+ * branches (UserBranch) — see apps/api/src/lib/branch.ts.
  */
 export const PERMISSIONS = {
   DASHBOARD_READ: 'dashboard.read',
@@ -118,46 +118,16 @@ const SELF_ONLY: Permission[] = [P.PORTAL_SELF, P.PORTAL_GUEST, P.TEACHER_SELF, 
 const STAFF_ALL: Permission[] = ALL.filter((p) => !SELF_ONLY.includes(p));
 
 /**
- * The Rahbar (centre owner) has neither the in-platform chat nor the Inbox
- * (Xabarlar): the Admins and reception talk to students, teachers and leads.
- * Website and marketing work is the Admin's too — the Rahbar sees the reports
- * (2026-12-17 agreement).
+ * One role runs the centre: the Admin (2026-12-21: the Rahbar and the branch Admin
+ * were merged, the Rahbar no longer exists). It has every staff permission except the
+ * platform's own (ORGS_MANAGE). Branches are optional: an Admin with branches
+ * assigned sees only those, one without sees all of them.
  */
-const ORG_ADMIN_HIDDEN: Permission[] = [
-  P.ORGS_MANAGE, P.CHAT_USE, P.INBOX_READ, P.INBOX_WRITE,
-  P.SITE_READ, P.SITE_WRITE, P.SITE_SETTINGS, P.CONTENT_PUBLISH, P.FEEDBACK_MANAGE,
-];
+const ORG_ADMIN_HIDDEN: Permission[] = [P.ORGS_MANAGE];
 const ORG_ADMIN_PERMISSIONS: Permission[] = STAFF_ALL.filter((p) => !ORG_ADMIN_HIDDEN.includes(p));
 
-/** "Admin" — runs a branch. No staff/settings management, no salaries, cannot delete payments. */
-const MANAGER_PERMISSIONS: Permission[] = [
-  P.DASHBOARD_READ,
-  P.LEADS_READ, P.LEADS_WRITE, P.LEADS_DELETE,
-  P.INBOX_READ, P.INBOX_WRITE,
-  P.STUDENTS_READ, P.STUDENTS_WRITE, P.STUDENTS_DELETE, P.STUDENTS_NOTES,
-  P.COURSES_READ, P.COURSES_WRITE,
-  P.GROUPS_READ, P.GROUPS_WRITE,
-  P.TEACHERS_READ, P.TEACHERS_WRITE,
-  P.ROOMS_WRITE,
-  P.SCHEDULE_READ, P.SCHEDULE_WRITE, P.MATERIALS_WRITE,
-  // the Admin sees the attendance; taking it is the teacher's job
-  P.ATTENDANCE_READ,
-  P.PAYMENTS_READ, P.PAYMENTS_WRITE, P.PAYMENTS_EDIT, P.PAYMENTS_CONFIRM,
-  P.DEBTS_READ,
-  P.EXPENSES_READ, P.EXPENSES_WRITE,
-  P.REPORTS_READ,
-  P.NOTIFICATIONS_READ,
-  P.CHAT_USE,
-  P.DATA_EXPORT,
-  P.COINS_READ, P.COINS_MANAGE,
-  P.CHANNELS_READ, P.CHANNELS_MANAGE,
-  // Website, content, feedback and marketing (2026-12-17): the Admin runs all of it.
-  P.LEADS_ALL,
-  P.SITE_READ, P.SITE_WRITE, P.SITE_SETTINGS,
-  P.CONTENT_PUBLISH,
-  P.FEEDBACK_MANAGE,
-  P.REPORTS_MARKETING,
-];
+/** Old key of the branch Admin: the same as the Admin now. */
+const MANAGER_PERMISSIONS: Permission[] = ORG_ADMIN_PERMISSIONS;
 
 /** Reception / sales / calls: leads, inbox, registration, payments, debtors, absentees. */
 const OPERATOR_PERMISSIONS: Permission[] = [
@@ -207,10 +177,10 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 };
 
 /** Roles the Super admin can give to staff (CASHIER and CALL_CENTER are legacy, STUDENT is created from a student card). */
-export const ASSIGNABLE_STAFF_ROLES: Role[] = [Role.ORG_ADMIN, Role.MANAGER, Role.OPERATOR, Role.TEACHER];
+export const ASSIGNABLE_STAFF_ROLES: Role[] = [Role.ORG_ADMIN, Role.OPERATOR, Role.TEACHER];
 
 /** Roles that see every branch regardless of UserBranch assignments. */
-export const ALL_BRANCH_ROLES: Role[] = [Role.SUPER_ADMIN, Role.ORG_ADMIN];
+export const ALL_BRANCH_ROLES: Role[] = [Role.SUPER_ADMIN];
 
 export function roleHasPermission(role: Role, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;

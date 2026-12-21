@@ -1379,7 +1379,7 @@ const uz: Record<string, string> = {
   'settings.users.dialog.branchesHint': "Xodim faqat tanlangan filiallar ma'lumotini koʻradi. Hech biri tanlanmasa — barcha filiallar.",
   'settings.users.dialog.branchesAll': "Rahbar barcha filiallarni koʻradi.",
   'settings.users.dialog.passwordAuto': "Boʻsh qoldirsangiz, parol avtomatik yaratiladi va bir marta koʻrsatiladi",
-  'settings.users.roleHint.ORG_ADMIN': "Markaz egasi: hamma narsa, barcha filiallar, xodimlar, maoshlar, sozlamalar.",
+  'settings.users.roleHint.ORG_ADMIN': "Admin: hamma narsa. Lidlar, oʻquvchilar, guruhlar, toʻlovlar, xarajatlar, hisobotlar, xodimlar, sozlamalar, sayt. Filial tanlansa, faqat shu filiallarni koʻradi.",
   'settings.users.roleHint.MANAGER': "Filial administratori: lidlar, oʻquvchilar, guruhlar, jadval, toʻlovlar, hisobotlar. Xodim va sozlamalarsiz.",
   'settings.users.roleHint.OPERATOR': "Qabulxona / sotuv / qoʻngʻiroqlar: lidlar, xabarlar, oʻquvchini roʻyxatga olish, toʻlov qabul qilish, qarzdorlar, davomat.",
   'settings.users.roleHint.TEACHER': "Faqat o'z guruhlari: jadval, davomat, testlar.",
@@ -1754,7 +1754,7 @@ const UZ_ENUMS: Record<string, Record<string, string>> = {
   },
   role: {
     SUPER_ADMIN: 'Platforma admini',
-    ORG_ADMIN: 'Rahbar',
+    ORG_ADMIN: 'Admin',
     MANAGER: 'Admin',
     OPERATOR: 'Operator',
     CALL_CENTER: 'Operator',

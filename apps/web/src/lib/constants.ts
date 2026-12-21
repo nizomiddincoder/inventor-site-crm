@@ -147,16 +147,13 @@ export function requiredFeature(pathname: string): PlanFeature | undefined {
  * the daily teaching work and taking payments to the Admins and teachers.
  */
 const HIDDEN_PAGES: Partial<Record<string, string[]>> = {
-  ORG_ADMIN: ['/schedule', '/attendance', '/quizzes', '/coins', '/payments', '/debts', '/expenses'],
   // the Admin does not work in the inbox; its figures are on their dashboard
+  ORG_ADMIN: ['/inbox'],
   MANAGER: ['/inbox'],
 };
 
 /** Pages a role finds in another sidebar group than everybody else. */
-const MOVED_PAGES: Partial<Record<string, Partial<Record<string, NavSection>>>> = {
-  // with the money pages gone, the Rahbar's reports belong beside the overview
-  ORG_ADMIN: { '/reports': 'main' },
-};
+const MOVED_PAGES: Partial<Record<string, Partial<Record<string, NavSection>>>> = {};
 
 export const navSectionFor = (role: string | undefined, item: NavItem): NavSection => MOVED_PAGES[role ?? '']?.[item.href] ?? item.section;
 

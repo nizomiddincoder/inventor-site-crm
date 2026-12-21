@@ -98,7 +98,7 @@ async function main() {
         email: 'manager@demo.uz',
         phone: '+998 90 222 33 44',
         passwordHash,
-        role: 'MANAGER',
+        role: 'ORG_ADMIN',
       },
     }),
     prisma.user.create({

@@ -196,7 +196,7 @@ export const LABELS = {
   } as Record<string, string>,
   Role: {
     SUPER_ADMIN: 'Platform admin',
-    ORG_ADMIN: 'Rahbar',
+    ORG_ADMIN: 'Admin',
     MANAGER: 'Admin',
     TEACHER: 'Teacher',
     CASHIER: 'Operator (cashier)',

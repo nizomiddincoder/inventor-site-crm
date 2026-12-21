@@ -1344,7 +1344,7 @@ export const en: Record<string, string> = {
   'settings.users.dialog.branchesHint': 'The person sees only the selected branches. None selected — all branches.',
   'settings.users.dialog.branchesAll': 'The Rahbar sees every branch.',
   'settings.users.dialog.passwordAuto': 'Leave empty to generate a password, shown once',
-  'settings.users.roleHint.ORG_ADMIN': 'Center owner: everything, all branches, staff, salaries, settings.',
+  'settings.users.roleHint.ORG_ADMIN': 'Admin: everything. Leads, students, groups, payments, expenses, reports, staff, settings, website. With branches chosen, sees only those.',
   'settings.users.roleHint.MANAGER': 'Branch administrator: leads, students, groups, schedule, payments, reports. No staff or settings.',
   'settings.users.roleHint.OPERATOR': 'Front desk / sales / calls: leads, inbox, registering students, taking payments, debtors, attendance.',
   'settings.users.roleHint.TEACHER': 'Own groups only: schedule, attendance, quizzes.',

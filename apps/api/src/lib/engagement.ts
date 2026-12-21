@@ -52,7 +52,7 @@ export async function nextCallReminders(now = new Date(), organizationId?: strin
       await notifyUser(l.organizationId, l.assignedToId, input);
       await staffTelegram(l.organizationId, l.assignedToId, html);
     } else {
-      await notifyOrgRoles(l.organizationId, [Role.MANAGER, Role.OPERATOR], input);
+      await notifyOrgRoles(l.organizationId, [Role.ORG_ADMIN, Role.MANAGER, Role.OPERATOR], input);
     }
   }
   return sent;

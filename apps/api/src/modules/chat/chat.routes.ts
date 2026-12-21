@@ -36,9 +36,8 @@ import type { AuthContext } from '../../types';
 export const chatRouter = Router();
 chatRouter.use(requirePermission('chat.use'));
 
-// Only the branch Admin (MANAGER) runs chats: talks to students and teachers and creates groups.
-// The Rahbar (ORG_ADMIN) has no chat at all (no `chat.use`).
-const ADMIN_ROLES = ['MANAGER'] as const;
+// The Admin runs the chats: talks to students and teachers and creates groups.
+const ADMIN_ROLES = ['ORG_ADMIN', 'MANAGER'] as const;
 const isAdmin = (role: string) => (ADMIN_ROLES as readonly string[]).includes(role);
 
 type ContactRow = { id: string; fullName: string; role: string; avatarUrl: string | null };
@@ -52,7 +51,7 @@ function orgOf(ctx: AuthContext): string {
 /** WHERE for users `ctx` may chat with (excluding ctx itself). */
 function contactsWhere(ctx: AuthContext, orgId: string): Prisma.UserWhereInput {
   const base: Prisma.UserWhereInput = { organizationId: orgId, status: 'ACTIVE', deletedAt: null, NOT: { id: ctx.id } };
-  const staff: Prisma.UserWhereInput = { role: { notIn: ['STUDENT', 'GUEST', 'SUPER_ADMIN', 'ORG_ADMIN'] } };
+  const staff: Prisma.UserWhereInput = { role: { notIn: ['STUDENT', 'GUEST', 'SUPER_ADMIN'] } };
 
   if (ctx.role === 'STUDENT') {
     if (!ctx.studentId) return { id: '__none__' };

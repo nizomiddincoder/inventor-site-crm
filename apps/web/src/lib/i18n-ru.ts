@@ -1344,7 +1344,7 @@ export const ru: Record<string, string> = {
   'settings.users.dialog.branchesHint': 'Сотрудник видит только выбранные филиалы. Ничего не выбрано — все филиалы.',
   'settings.users.dialog.branchesAll': 'Руководитель видит все филиалы.',
   'settings.users.dialog.passwordAuto': 'Оставьте пустым — пароль будет создан и показан один раз',
-  'settings.users.roleHint.ORG_ADMIN': 'Владелец центра: всё, все филиалы, сотрудники, зарплаты, настройки.',
+  'settings.users.roleHint.ORG_ADMIN': 'Админ: всё. Лиды, ученики, группы, оплаты, расходы, отчёты, сотрудники, настройки, сайт. Если выбран филиал, видит только его.',
   'settings.users.roleHint.MANAGER': 'Администратор филиала: лиды, ученики, группы, расписание, оплаты, отчёты. Без сотрудников и настроек.',
   'settings.users.roleHint.OPERATOR': 'Ресепшн / продажи / звонки: лиды, входящие, регистрация учеников, приём оплат, должники, посещаемость.',
   'settings.users.roleHint.TEACHER': 'Только свои группы: расписание, посещаемость, тесты.',
@@ -1683,7 +1683,7 @@ export const RU_ENUMS: Record<string, Record<string, string>> = {
   paymentStatus: { PAID: 'Оплачено', PARTIALLY_PAID: 'Частично оплачено', UNPAID: 'Долг' },
   role: {
     SUPER_ADMIN: 'Админ платформы',
-    ORG_ADMIN: 'Руководитель',
+    ORG_ADMIN: 'Админ',
     MANAGER: 'Админ',
     OPERATOR: 'Оператор',
     CALL_CENTER: 'Оператор',

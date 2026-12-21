@@ -117,7 +117,7 @@ siteRevisionsRouter.post(
 );
 
 async function notifyApprovers(orgId: string, who: string) {
-  await notifyOrgRoles(orgId, [Role.MANAGER], {
+  await notifyOrgRoles(orgId, [Role.ORG_ADMIN, Role.MANAGER], {
     type: NotificationType.SYSTEM,
     title: 'Sayt: tasdiqlash kutilmoqda',
     message: `${who} sayt uchun o‘zgartirish yubordi`,
