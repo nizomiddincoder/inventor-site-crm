@@ -485,7 +485,8 @@ export default function RolesSettingsPage() {
                 disabled={editing !== 'new' && editing?.id === me?.id}
                 onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
               >
-                {STAFF_ROLES.map((r) => (
+                {/* one main Admin per centre: the role is offered only on his own card */}
+                {STAFF_ROLES.filter((r) => r !== Role.ORG_ADMIN || (editing !== 'new' && editing?.role === Role.ORG_ADMIN)).map((r) => (
                   <option key={r} value={r}>{tEnum('role', r)}</option>
                 ))}
               </Select>

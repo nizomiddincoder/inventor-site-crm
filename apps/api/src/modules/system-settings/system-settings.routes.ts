@@ -18,22 +18,27 @@ import {
 /**
  * CRM → Settings → Integrations. These values are shared by the whole installation (the
  * Instagram account, mail provider, webhook secrets …), so only the platform owner or the
- * Admin of the main centre (SITE_ORG_SLUG, or the only centre) may read or change them —
- * a centre that signed up on its own must not be able to touch them.
+ * Admin of the main centre may read or change them — a centre that signed up on its own
+ * must not be able to touch them. The main centre is the one named in SITE_ORG_SLUG,
+ * otherwise the oldest centre (the one this installation was made for).
  */
 export const systemSettingsRouter = Router();
+
+/** SITE_ORG_SLUG's centre when it exists, otherwise the oldest active centre. */
+async function mainOrganizationId(): Promise<string | null> {
+  if (env.SITE_ORG_SLUG) {
+    const named = await prisma.organization.findUnique({ where: { slug: env.SITE_ORG_SLUG }, select: { id: true, deletedAt: true } });
+    if (named && !named.deletedAt) return named.id;
+  }
+  const first = await prisma.organization.findFirst({ where: { deletedAt: null }, orderBy: { createdAt: 'asc' }, select: { id: true } });
+  return first?.id ?? null;
+}
 
 async function assertPlatformAdmin(req: Request): Promise<void> {
   const user = req.user!;
   if (user.role === Role.SUPER_ADMIN) return;
   if (!user.organizationId) throw new ForbiddenError();
-  const slug = env.SITE_ORG_SLUG;
-  if (slug) {
-    const org = await prisma.organization.findUnique({ where: { id: user.organizationId }, select: { slug: true } });
-    if (org?.slug === slug) return;
-  } else if ((await prisma.organization.count({ where: { deletedAt: null } })) === 1) {
-    return;
-  }
+  if ((await mainOrganizationId()) === user.organizationId) return;
   throw new ForbiddenError('Bu sozlamalarni faqat asosiy markaz admini o‘zgartira oladi');
 }
 

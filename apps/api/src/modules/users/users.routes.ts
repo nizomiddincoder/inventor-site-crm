@@ -149,6 +149,7 @@ usersRouter.post(
     if (emailTaken) throw new ConflictError('A user with this email already exists');
     // checked before the account is created, so a refusal leaves nothing behind
     if (input.role === Role.MANAGER) await assertAdminBranch(orgId, input.branchIds ?? []);
+    if (input.role === Role.ORG_ADMIN) await assertSingleAdmin(orgId);
 
     const password = input.password ?? generatePassword();
     const passwordHash = await bcrypt.hash(password, 10);
@@ -206,6 +207,14 @@ async function getOrgUser(orgId: string | undefined, id: string) {
   return user;
 }
 
+/** A centre has one main Admin: nobody else can be given that role. */
+async function assertSingleAdmin(organizationId: string | null, exceptUserId?: string) {
+  const others = await prisma.user.count({
+    where: { organizationId, role: Role.ORG_ADMIN, status: 'ACTIVE', deletedAt: null, ...(exceptUserId ? { id: { not: exceptUserId } } : {}) },
+  });
+  if (others > 0) throw new BadRequestError('A centre has one main Admin only');
+}
+
 /** An organization must always keep at least one active ORG_ADMIN. */
 async function assertAnotherActiveAdmin(organizationId: string | null, exceptUserId: string) {
   const others = await prisma.user.count({
@@ -231,6 +240,7 @@ usersRouter.patch(
     if (input.status === 'INACTIVE' && existing.id === ctx.id) {
       throw new BadRequestError('You cannot deactivate your own account');
     }
+    if (input.role === Role.ORG_ADMIN && existing.role !== Role.ORG_ADMIN) await assertSingleAdmin(existing.organizationId, existing.id);
     const losesAdmin =
       existing.role === Role.ORG_ADMIN &&
       ((input.role && input.role !== Role.ORG_ADMIN) || input.status === 'INACTIVE');

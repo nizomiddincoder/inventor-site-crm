@@ -5,7 +5,7 @@ import { Role } from './enums';
  * Backend is the single source of truth — the frontend only hides controls.
  *
  * Roles (2026-12-08 agreement):
- *  - ORG_ADMIN   "Admin" — runs the centre: everything, creates staff (the Rahbar was merged into it).
+ *  - ORG_ADMIN   "Admin" — the centre's one main admin: everything, every branch, creates staff (the Rahbar was merged into it).
  *  - MANAGER     old key of the branch Admin, same permissions; existing users are moved to ORG_ADMIN.
  *  - OPERATOR    reception / sales / calls: leads, inbox, registration, takes
  *                payments, debtors, absentees.
@@ -13,7 +13,7 @@ import { Role } from './enums';
  *  - STUDENT     student cabinet (own data only, see `portal.self`).
  *  - CASHIER     legacy, same as OPERATOR.
  *  - CALL_CENTER legacy (merged into OPERATOR), same as OPERATOR.
- * Staff (except SUPER_ADMIN) with branches assigned are additionally limited to those
+ * Staff (except SUPER_ADMIN / ORG_ADMIN) with branches assigned are additionally limited to those
  * branches (UserBranch) — see apps/api/src/lib/branch.ts.
  */
 export const PERMISSIONS = {
@@ -120,8 +120,7 @@ const STAFF_ALL: Permission[] = ALL.filter((p) => !SELF_ONLY.includes(p));
 /**
  * One role runs the centre: the Admin (2026-12-21: the Rahbar and the branch Admin
  * were merged, the Rahbar no longer exists). It has every staff permission except the
- * platform's own (ORGS_MANAGE). Branches are optional: an Admin with branches
- * assigned sees only those, one without sees all of them.
+ * platform's own (ORGS_MANAGE). A centre has one main Admin and he sees every branch.
  */
 const ORG_ADMIN_HIDDEN: Permission[] = [P.ORGS_MANAGE];
 const ORG_ADMIN_PERMISSIONS: Permission[] = STAFF_ALL.filter((p) => !ORG_ADMIN_HIDDEN.includes(p));
@@ -180,7 +179,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 export const ASSIGNABLE_STAFF_ROLES: Role[] = [Role.ORG_ADMIN, Role.OPERATOR, Role.TEACHER];
 
 /** Roles that see every branch regardless of UserBranch assignments. */
-export const ALL_BRANCH_ROLES: Role[] = [Role.SUPER_ADMIN];
+export const ALL_BRANCH_ROLES: Role[] = [Role.SUPER_ADMIN, Role.ORG_ADMIN];
 
 export function roleHasPermission(role: Role, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
