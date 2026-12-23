@@ -10,9 +10,9 @@ export type ChannelSender = (conv: Conversation, text: string) => Promise<{ ok: 
 
 const senders: Partial<Record<Conversation['channel'], ChannelSender>> = {
   TELEGRAM: async (conv, text) => {
-    // A chat of the centre's own account (Telegram Business) is stored as usiness:<chat id>.
+    // A chat of a connected account (Telegram Business) is stored as business:<owner id>:<chat id>.
     const sent = conv.businessConnectionId
-      ? await sendTelegramMessage(conv.organizationId, conv.externalId.replace(/^business:/, ''), tgEscape(text), { business_connection_id: conv.businessConnectionId })
+      ? await sendTelegramMessage(conv.organizationId, conv.externalId.replace(/^business:(\d+:)?/, ''), tgEscape(text), { business_connection_id: conv.businessConnectionId })
       : await sendTelegramMessage(conv.organizationId, conv.externalId, tgEscape(text));
     return sent ? { ok: true } : { ok: false, error: 'Telegram did not accept the message (the person may have blocked the bot)' };
   },

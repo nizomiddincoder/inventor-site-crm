@@ -59,6 +59,7 @@ model Organization {
   deletedAt            DateTime?
 
   aiSettings            AiAssistantSettings?
+  businessAccounts      BusinessAccount[]
   knowledgeDocuments    KnowledgeDocument[]
   users                 User[]
   leads                 Lead[]
@@ -2218,6 +2219,34 @@ model AiAssistantSettings {
   /// Most AI answers per day for the whole centre (cost guard).
   dailyLimit      Int          @default(300)
   updatedAt       DateTime     @updatedAt
+}
+
+/// How the bot behaves on a connected Telegram Business account. OFF = not approved: ignored.
+enum BusinessAccountMode {
+  OFF
+  CENTRE
+  PERSONAL
+}
+
+/// A Telegram account that connected the centre's bot. Anyone can connect a public bot,
+/// so nothing happens until an admin chooses a mode in CRM → Settings → AI yordamchi.
+model BusinessAccount {
+  id             String              @id @default(cuid())
+  organizationId String
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  telegramUserId BigInt
+  name           String
+  username       String?
+  mode           BusinessAccountMode @default(OFF)
+  /// PERSONAL mode: the owner's own wishes for how to answer.
+  instructions   String              @default("")
+  /// PERSONAL chats are not stored, so their AI answers per day are counted here.
+  usageDay       String              @default("")
+  usageCount     Int                 @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@unique([organizationId, telegramUserId])
 }
 
 model KnowledgeDocument {

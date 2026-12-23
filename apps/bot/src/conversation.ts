@@ -16,7 +16,7 @@ function mediaTypeOf(m: Message): string | null {
 }
 
 export interface StoredChat {
-  /** Telegram chat id; `business:<chat id>` for the centre's own account. */
+  /** Telegram chat id; `business:<owner id>:<chat id>` for a connected account. */
   externalId: string;
   direction: 'IN' | 'OUT';
   title: string | null;

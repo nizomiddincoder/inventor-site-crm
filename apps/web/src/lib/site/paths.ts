@@ -23,6 +23,7 @@ export const CRM_PREFIXES = [
   'chat',
   'my-stats',
   'inbox',
+  'ai-training',
   'teachers',
   'courses',
   'groups',

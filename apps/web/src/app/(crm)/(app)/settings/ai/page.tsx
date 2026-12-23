@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { SettingsTabs } from '@/components/settings-tabs';
 import { Badge, Button, Card, CardHeader, ErrorState, Field, Input, Select, Skeleton, Textarea } from '@/components/ui';
 import { ConfirmDialog } from '@/components/dialog';
+import { BusinessAccounts, type BusinessAccountRow } from './business-accounts';
 
 interface Doc {
   id: string;
@@ -26,6 +27,7 @@ interface AiState {
   dailyLimit: number;
   hasApiKey: boolean;
   documents: Doc[];
+  accounts: BusinessAccountRow[];
 }
 
 export default function AiAssistantSettingsPage() {
@@ -162,6 +164,8 @@ export default function AiAssistantSettingsPage() {
                 </div>
               </div>
             </Card>
+
+            <BusinessAccounts accounts={data.accounts} onChange={() => void refetch()} />
 
             <Card>
               <CardHeader

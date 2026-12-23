@@ -25,11 +25,17 @@ function orgOf(req: Request): string {
 }
 
 async function state(organizationId: string) {
-  const [settings, documents] = await Promise.all([
+  const [settings, documents, accounts] = await Promise.all([
     prisma.aiAssistantSettings.findUnique({ where: { organizationId } }),
     prisma.knowledgeDocument.findMany({ where: { organizationId }, orderBy: { title: 'asc' } }),
+    prisma.businessAccount.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, name: true, username: true, mode: true, instructions: true },
+    }),
   ]);
   return {
+    accounts,
     enabled: settings?.enabled ?? false,
     businessEnabled: settings?.businessEnabled ?? false,
     model: settings?.model ?? AI_DEFAULT_MODEL,
@@ -71,6 +77,36 @@ aiAssistantRouter.put(
     });
     await logActivity(req.user!, { action: 'AI_SETTINGS_UPDATE', entityType: 'AiAssistantSettings', entityId: organizationId }, req.ip);
     ok(res, await state(organizationId), { message: 'Saqlandi' });
+  })
+);
+
+const accountSchema = z.object({
+  mode: z.enum(['OFF', 'CENTRE', 'PERSONAL']).optional(),
+  instructions: z.string().trim().max(2000).optional(),
+});
+
+/** Which connected Telegram accounts the bot may work on, and how. */
+aiAssistantRouter.patch(
+  '/accounts/:id',
+  asyncHandler(async (req, res) => {
+    const organizationId = orgOf(req);
+    const id = String(req.params.id);
+    const done = await prisma.businessAccount.updateMany({ where: { id, organizationId }, data: accountSchema.parse(req.body) });
+    if (!done.count) throw new NotFoundError('Akkaunt topilmadi');
+    await logActivity(req.user!, { action: 'AI_ACCOUNT_UPDATE', entityType: 'BusinessAccount', entityId: id }, req.ip);
+    ok(res, { id }, { message: 'Saqlandi' });
+  })
+);
+
+/** Removes the row; the account shows up again (not approved) if it is still connected. */
+aiAssistantRouter.delete(
+  '/accounts/:id',
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const done = await prisma.businessAccount.deleteMany({ where: { id, organizationId: orgOf(req) } });
+    if (!done.count) throw new NotFoundError('Akkaunt topilmadi');
+    await logActivity(req.user!, { action: 'AI_ACCOUNT_DELETE', entityType: 'BusinessAccount', entityId: id }, req.ip);
+    ok(res, { id }, { message: 'O‘chirildi' });
   })
 );
 

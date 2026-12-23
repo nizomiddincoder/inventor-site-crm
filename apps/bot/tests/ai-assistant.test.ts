@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBot } from '../src/create-bot';
 import { aiIdle, setAiClientFactory, setAiDebounce } from '../src/ai/assistant';
 import { env } from '../src/config';
+import { resetPersonalChats } from '../src/ai/personal';
 
 /** The whole path business message → CRM inbox → AI → Telegram, with a fake database, Telegram and Claude. */
 const db = vi.hoisted(() => (process.env.BOT_TOKEN_KEY = 'test-key-for-ai-assistant-settings-0123456789') && ({
@@ -11,6 +12,8 @@ const db = vi.hoisted(() => (process.env.BOT_TOKEN_KEY = 'test-key-for-ai-assist
   conversations: new Map<string, Record<string, any>>(),
   messages: [] as Record<string, any>[],
   notifications: [] as Record<string, any>[],
+  owner: null as Record<string, any> | null,
+  leads: [] as Record<string, any>[],
 }));
 
 vi.mock('../src/db', () => {
@@ -34,7 +37,22 @@ vi.mock('../src/db', () => {
       group: { findMany: async () => [] },
       user: { findMany: async () => [{ id: 'admin' }] },
       notification: { createMany: async ({ data }: any) => db.notifications.push(...data) },
-      lead: { updateMany: async () => ({}), update: async () => ({}) },
+      lead: {
+        updateMany: async () => ({}),
+        update: async () => ({}),
+        findFirst: async () => db.leads[0] ?? null,
+        create: async ({ data }: any) => {
+          const lead = { id: 'lead' + (db.leads.length + 1), ...data };
+          db.leads.push(lead);
+          return lead;
+        },
+      },
+      businessAccount: {
+        findUnique: async () => db.owner,
+        count: async () => 0,
+        create: async ({ data }: any) => (db.owner = { id: 'acc1', mode: 'OFF', instructions: '', usageDay: '', usageCount: 0, ...data }),
+        update: async ({ data }: any) => Object.assign(db.owner!, data),
+      },
       conversation: {
         upsert: async ({ where, create, update }: any) => {
           const key = where.organizationId_channel_externalId.externalId;
@@ -71,7 +89,7 @@ function encrypt(plain: string): string {
 }
 
 const requests: any[] = [];
-let answer: { stop_reason: string; reply: string; handoff: boolean };
+let answer: { stop_reason: string; reply: string; handoff: boolean; interested?: boolean; course?: string; phone?: string; note?: string };
 setAiClientFactory(
   () =>
     ({
@@ -79,7 +97,8 @@ setAiClientFactory(
         messages: {
           create: async (params: any) => {
             requests.push(params);
-            return { stop_reason: answer.stop_reason, content: [{ type: 'text', text: JSON.stringify({ reply: answer.reply, handoff: answer.handoff }) }] };
+            const { stop_reason, ...body } = answer;
+            return { stop_reason, content: [{ type: 'text', text: JSON.stringify(body) }] };
           },
         },
       },
@@ -126,6 +145,9 @@ const replies = () => sent.filter((s) => s.method === 'sendMessage');
 beforeEach(() => {
   db.settings = { organizationId: 'org1', enabled: true, businessEnabled: true, model: 'claude-opus-5-6', dailyLimit: 300, apiKey: encrypt('sk-ant-test-key-000000') };
   db.account = null;
+  db.owner = { id: 'acc1', name: 'Markaz', mode: 'CENTRE', instructions: '', usageDay: '', usageCount: 0 };
+  db.leads.length = 0;
+  resetPersonalChats();
   db.conversations.clear();
   db.messages.length = 0;
   db.notifications.length = 0;
@@ -146,7 +168,7 @@ describe('AI answers on the business account', () => {
     expect(replies()[0]!.payload).toMatchObject({ chat_id: CLIENT, business_connection_id: 'bc1', text: 'Sinov darsi bepul.' });
     expect(JSON.stringify(replies()[0]!.payload.reply_markup)).toContain('https://t.me/inventor_bot');
     expect(replies()[1]!.payload.reply_markup).toBeUndefined();
-    expect([...db.conversations.keys()]).toEqual([`business:${CLIENT}`]);
+    expect([...db.conversations.keys()]).toEqual([`business:${OWNER}:${CLIENT}`]);
     expect(db.messages.map((m) => m.direction)).toEqual(['IN', 'OUT', 'IN', 'OUT']);
 
     const system = requests[0].system[0].text as string;
@@ -195,5 +217,68 @@ describe('AI answers on the business account', () => {
     await aiIdle();
     expect(requests).toHaveLength(0);
     expect(db.messages).toHaveLength(0);
+  });
+
+  it('does nothing on an account the admin has not approved', async () => {
+    db.owner = null;
+    const bot = makeBot();
+    await bot.handleUpdate(business(CLIENT, 'Salom'));
+    await aiIdle();
+    expect(db.owner).toMatchObject({ mode: 'OFF', telegramUserId: BigInt(OWNER) });
+    expect(db.notifications).toHaveLength(1);
+    expect(requests).toHaveLength(0);
+    expect(replies()).toHaveLength(0);
+    expect(db.messages).toHaveLength(0);
+  });
+
+  it('turns an interested client into one lead', async () => {
+    answer = { stop_reason: 'end_turn', reply: 'Frontend 24 hafta.', handoff: false, interested: true, course: 'Frontend', phone: '+998 90 123 45 67', note: 'Narxni so‘radi' };
+    const bot = makeBot();
+    await bot.handleUpdate(business(CLIENT, 'Frontend kursi qancha?'));
+    await aiIdle();
+    await bot.handleUpdate(business(CLIENT, 'Yozilsam bo‘ladimi?'));
+    await aiIdle();
+    expect(db.leads).toHaveLength(1);
+    expect(db.leads[0]).toMatchObject({ fullName: 'Ali', phone: '+998 90 123 45 67', source: 'TELEGRAM' });
+    expect([...db.conversations.values()][0]!.leadId).toBe('lead1');
+  });
+});
+
+describe('personal assistant mode', () => {
+  beforeEach(() => {
+    db.owner = { ...db.owner!, mode: 'PERSONAL', name: 'Nizom', instructions: 'Kechqurun javob beraman deb ayt.' };
+  });
+
+  it('answers any message without storing the chat', async () => {
+    const bot = makeBot();
+    await bot.handleUpdate(business(CLIENT, 'Bugun uchrashamizmi?'));
+    await aiIdle();
+    expect(replies()[0]!.payload).toMatchObject({ chat_id: CLIENT, business_connection_id: 'bc1' });
+    expect(replies()[0]!.payload.reply_markup).toBeUndefined();
+    const system = requests[0].system[0].text as string;
+    expect(system).toContain('shaxsiy AI yordamchisisiz');
+    expect(system).toContain('Kechqurun javob beraman deb ayt.');
+    expect(db.messages).toHaveLength(0);
+    expect(db.conversations.size).toBe(0);
+    expect(db.leads).toHaveLength(0);
+    expect(db.owner!.usageCount).toBe(1);
+  });
+
+  it('saves only a lead when the person asks about a course', async () => {
+    answer = { stop_reason: 'end_turn', reply: 'Ha, bor.', handoff: false, interested: true, course: 'Frontend', phone: '', note: 'Kursga qiziqdi' };
+    const bot = makeBot();
+    await bot.handleUpdate(business(CLIENT, 'Sizda dasturlash kursi bormi?'));
+    await aiIdle();
+    expect(db.leads).toHaveLength(1);
+    expect(db.messages).toHaveLength(0);
+  });
+
+  it('stays silent after the owner writes', async () => {
+    const bot = makeBot();
+    await bot.handleUpdate(business(OWNER, 'O‘zim yozyapman'));
+    await bot.handleUpdate(business(CLIENT, 'Yaxshi'));
+    await aiIdle();
+    expect(requests).toHaveLength(0);
+    expect(replies()).toHaveLength(0);
   });
 });
