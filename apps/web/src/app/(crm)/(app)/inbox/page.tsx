@@ -40,6 +40,7 @@ interface Msg {
   direction: 'IN' | 'OUT';
   text: string | null;
   mediaType: string | null;
+  ai?: boolean;
   status: 'RECEIVED' | 'PENDING' | 'SENT' | 'FAILED';
   error: string | null;
   sentBy: string | null;
@@ -271,7 +272,7 @@ export default function InboxPage() {
                         {m.mediaType ? <p className="text-xs italic opacity-80">[{m.mediaType}]</p> : null}
                         {m.text ? <p className="whitespace-pre-wrap break-words">{m.text}</p> : null}
                         <p className={clsx('mt-1 flex items-center gap-1 text-[10px]', m.direction === 'OUT' ? 'text-primary-fg/70' : 'text-gray-400')}>
-                          {m.sentBy ? `${m.sentBy} · ` : ''}
+                          {m.ai ? 'AI · ' : m.sentBy ? `${m.sentBy} · ` : ''}
                           {timeLabel(m.createdAt)}
                           {m.status === 'FAILED' ? (
                             <span className="ml-1 inline-flex items-center gap-0.5 font-semibold text-red-200" title={m.error ?? ''}>

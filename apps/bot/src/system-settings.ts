@@ -33,6 +33,9 @@ function decrypt(stored: string): string | null {
   }
 }
 
+/** A secret another table stores in the same format (e.g. the centre's AI key). */
+export const decryptStoredSetting = decrypt;
+
 function apply(def: SystemSettingDef, value: string | null): void {
   if (!baseline.has(def.key)) baseline.set(def.key, mutableEnv[def.key]);
   if (value === null) {

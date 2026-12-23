@@ -41,7 +41,7 @@ export async function sendTelegramMessage(
   organizationId: string,
   chatId: string,
   html: string,
-  extra: { reply_markup?: unknown } = {}
+  extra: { reply_markup?: unknown; business_connection_id?: string } = {}
 ): Promise<boolean> {
   const token = await orgBotToken(organizationId);
   if (!token) return false;

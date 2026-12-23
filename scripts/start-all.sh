@@ -40,7 +40,7 @@ fi
 
 echo "[start-all] API on :$API_PORT"
 # WEB_INTERNAL_URL: where the API tells the web app to refresh cached site pages after a CRM edit
-PORT="$API_PORT" WEB_INTERNAL_URL="${WEB_INTERNAL_URL:-http://127.0.0.1:$WEB_PORT}" node dist/src/server.js &
+PORT="$API_PORT" BOT_URL="http://127.0.0.1:$BOT_PORT" WEB_INTERNAL_URL="${WEB_INTERNAL_URL:-http://127.0.0.1:$WEB_PORT}" node dist/src/server.js &
 API_PID=$!
 
 cd /app

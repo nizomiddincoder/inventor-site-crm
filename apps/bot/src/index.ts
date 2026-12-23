@@ -30,7 +30,7 @@ async function main(): Promise<void> {
 
   const manager = new BotManager();
   // Webhook server first, so Telegram's first pushes after setWebhook find us listening.
-  const server = env.MODE === 'webhook' ? startWebhookServer(manager) : null;
+  const server = startWebhookServer(manager);
   manager.start();
   const stopJobs = startScheduler(manager);
   logger.info(`Bot manager started (${env.MODE}${env.MODE === 'webhook' ? `, ${env.WEBHOOK_BASE}` : ''})`);
@@ -38,7 +38,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string) => {
     logger.info(`${signal} received — stopping bots`);
     stopJobs();
-    server?.close();
+    server.close();
     await manager.stopAll();
     await prisma.$disconnect();
     process.exit(0);

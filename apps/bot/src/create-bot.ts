@@ -17,10 +17,20 @@ import { registerPayments } from './features/payments';
 import { registerPaidChannelAdmin, registerPaidChannelUpdates } from './features/paid-channels';
 import { registerWebLogin } from './features/web-login';
 import { recordInboundMessage } from './conversation';
+import { registerBusiness } from './features/business';
+import { aiConfig, scheduleReply } from './ai/assistant';
 import { tr } from './i18n';
 
 /** Updates every centre bot listens to. */
-export const ALLOWED_UPDATES = ['message', 'callback_query', 'my_chat_member', 'chat_join_request', 'chat_member'] as const;
+export const ALLOWED_UPDATES = [
+  'message',
+  'callback_query',
+  'my_chat_member',
+  'chat_join_request',
+  'chat_member',
+  'business_connection',
+  'business_message',
+] as const;
 
 /** One centre's bot: all handlers, bound to that centre via `getOrg`. */
 export function createBot(
@@ -36,6 +46,9 @@ export function createBot(
   registerChannelTracking(bot, getOrg);
   // Paid channels: join requests + member joins/leaves (channel updates, also before the filter).
   registerPaidChannelUpdates(bot, getOrg, opts.limiter);
+
+  // The centre's own account (Telegram Business) — not a chat with the bot, so before the filter.
+  registerBusiness(bot, getOrg);
 
   // Private chats only; attach the organization and the linked CRM identity.
   bot.use(async (ctx, next) => {
@@ -87,7 +100,20 @@ export function createBot(
         await prisma.leadActivity.create({ data: { organizationId: ctx.org.id, leadId, type: 'CLIENT', message: text.slice(0, 2000) } });
       }
       if (stored) {
-        await ctx.reply(tr(lang, 'msg.delivered'), { reply_markup: menuKeyboard(role, lang) });
+        const delivered = () => ctx.reply(tr(lang, 'msg.delivered'), { reply_markup: menuKeyboard(role, lang) });
+        const config = text ? await aiConfig(ctx.org.id) : null;
+        if (!config) {
+          await delivered();
+          return;
+        }
+        scheduleReply({
+          config,
+          org: ctx.org,
+          conversationId: stored,
+          typing: () => ctx.replyWithChatAction('typing'),
+          send: async (answer) => (await ctx.reply(answer, { reply_markup: menuKeyboard(role, lang) })).message_id,
+          unavailable: delivered,
+        });
         return;
       }
     }

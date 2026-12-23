@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@edu-crm/shared": "1.0.0",
     "@prisma/client": "^6.5.0",
     "grammy": "^1.30.0",

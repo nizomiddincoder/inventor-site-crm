@@ -24,7 +24,7 @@ import {
   Coins,
   BookOpen,
   Building2,
-  WalletCards, Lock, Globe, Star, PieChart,
+  WalletCards, Lock, Globe, Star, PieChart, BrainCircuit,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -53,6 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/chat', label: 'Chat', icon: MessageCircle, permission: 'chat.use', section: 'main' },
   { href: '/my-stats', label: 'My salary & KPI', icon: BadgeDollarSign, permission: 'teacher.self', section: 'main', feature: 'teacher_kpi' },
   { href: '/inbox', label: 'Inbox', icon: MessagesSquare, permission: 'inbox.read', section: 'sales' },
+  { href: '/ai-training', label: 'Bot training', icon: BrainCircuit, permission: 'settings.manage', section: 'sales' },
   { href: '/teachers', label: 'Teachers', icon: UserRound, permission: 'teachers.read', section: 'study' },
   { href: '/courses', label: 'Courses', icon: FolderOpen, permission: 'courses.read', section: 'study' },
   { href: '/groups', label: 'Groups', icon: Users, permission: 'groups.read', section: 'study' },
@@ -91,6 +92,7 @@ export const ROUTE_PERMISSIONS: [string, Permission | null][] = [
   ['/my-stats', 'teacher.self'],
   ['/leads', 'leads.read'],
   ['/inbox', 'inbox.read'],
+  ['/ai-training', 'settings.manage'],
   ['/students', 'students.read'],
   ['/courses', 'courses.read'],
   ['/groups', 'groups.read'],

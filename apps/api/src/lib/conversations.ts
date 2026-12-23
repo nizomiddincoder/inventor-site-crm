@@ -10,7 +10,10 @@ export type ChannelSender = (conv: Conversation, text: string) => Promise<{ ok: 
 
 const senders: Partial<Record<Conversation['channel'], ChannelSender>> = {
   TELEGRAM: async (conv, text) => {
-    const sent = await sendTelegramMessage(conv.organizationId, conv.externalId, tgEscape(text));
+    // A chat of the centre's own account (Telegram Business) is stored as usiness:<chat id>.
+    const sent = conv.businessConnectionId
+      ? await sendTelegramMessage(conv.organizationId, conv.externalId.replace(/^business:/, ''), tgEscape(text), { business_connection_id: conv.businessConnectionId })
+      : await sendTelegramMessage(conv.organizationId, conv.externalId, tgEscape(text));
     return sent ? { ok: true } : { ok: false, error: 'Telegram did not accept the message (the person may have blocked the bot)' };
   },
 };
@@ -19,6 +22,9 @@ const senders: Partial<Record<Conversation['channel'], ChannelSender>> = {
 export function registerChannelSender(channel: Conversation['channel'], sender: ChannelSender): void {
   senders[channel] = sender;
 }
+
+/** Same pause as the bot's (apps/bot/src/ai/assistant.ts). */
+const AI_PAUSE_MS = 12 * 60 * 60 * 1000;
 
 /** Instagram allows replies to a Direct conversation only within 24 h of the person's last message. */
 export const IG_REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -44,7 +50,8 @@ export async function sendStaffReply(conv: Conversation, text: string, userId: s
       where: { id: msg.id },
       data: { status: result.ok ? 'SENT' : 'FAILED', error: result.ok ? null : result.error?.slice(0, 300) ?? 'Failed', externalId: result.externalId ?? null },
     }),
-    prisma.conversation.update({ where: { id: conv.id }, data: { lastMessageAt: now, unreadCount: 0 } }),
+    // a person answered: the AI assistant stays out of this chat for a while
+    prisma.conversation.update({ where: { id: conv.id }, data: { lastMessageAt: now, unreadCount: 0, aiPausedUntil: new Date(now.getTime() + AI_PAUSE_MS) } }),
     ...(conv.leadId && result.ok
       ? [
           // a staff answer stops the 15-minute response SLA clock

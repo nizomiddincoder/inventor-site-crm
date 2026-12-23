@@ -58,6 +58,8 @@ model Organization {
   updatedAt            DateTime              @updatedAt
   deletedAt            DateTime?
 
+  aiSettings            AiAssistantSettings?
+  knowledgeDocuments    KnowledgeDocument[]
   users                 User[]
   leads                 Lead[]
   students              Student[]
@@ -2011,6 +2013,10 @@ model Conversation {
   lastInboundAt  DateTime?
   unreadCount    Int                 @default(0)
   closedAt       DateTime?
+  /// Set for chats of the centre's own Telegram account (Telegram Business); replies go through it.
+  businessConnectionId String?
+  /// The AI assistant stays silent in this chat until then (a person took over).
+  aiPausedUntil  DateTime?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -2043,6 +2049,8 @@ model ConversationMessage {
   status         MessageStatus    @default(RECEIVED)
   error          String?
   sentById       String?
+  /// Written by the AI assistant.
+  ai             Boolean          @default(false)
   createdAt      DateTime         @default(now())
 
   @@unique([conversationId, externalId])
@@ -2195,4 +2203,31 @@ model SystemSetting {
   updatedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+// --------------- AI assistant of the centre's bot ---------------
+
+model AiAssistantSettings {
+  organizationId  String       @id
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  enabled         Boolean      @default(false)
+  /// Also answer people who write to the connected Telegram Business account.
+  businessEnabled Boolean      @default(false)
+  model           String       @default("claude-opus-5-6")
+  /// Claude API key, encrypted (lib/system-settings.ts encryptSetting).
+  apiKey          String?
+  /// Most AI answers per day for the whole centre (cost guard).
+  dailyLimit      Int          @default(300)
+  updatedAt       DateTime     @updatedAt
+}
+
+model KnowledgeDocument {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  content        String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, title])
 }
