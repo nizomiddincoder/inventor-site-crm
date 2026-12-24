@@ -72,7 +72,13 @@ export function personalMessage(job: {
 
     await job.typing().catch(() => undefined);
     const first = chat.history.findIndex((m) => m.role === 'user');
-    const answer = await answerMessages(config, org, chat.history.slice(first), { name: account.name, instructions: account.instructions });
+    const answer = await answerMessages(config, org, chat.history.slice(first), {
+      id: account.id,
+      name: account.name,
+      // read again: the owner may have just edited them in the CRM
+      instructions: used.instructions,
+      personal: true,
+    });
     // no answer: stay silent, the owner sees the message in Telegram anyway
     if (!answer || stale() || chat.pausedUntil > Date.now()) return;
 

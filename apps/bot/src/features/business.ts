@@ -98,6 +98,7 @@ export function registerBusiness(bot: Bot<BotContext>, getOrg: () => Promise<Org
       config,
       org,
       conversationId,
+      account: { id: owner.id, name: owner.name, instructions: owner.instructions, personal: false },
       person: known ? undefined : person,
       typing,
       send: async (reply) => {

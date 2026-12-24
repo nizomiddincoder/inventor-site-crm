@@ -8,6 +8,8 @@ import { requirePermission } from '../../middleware/auth';
 import { logActivity } from '../../lib/audit';
 import { encryptSetting } from '../../lib/system-settings';
 import { askBot } from './bot-test';
+import multer from 'multer';
+import { pdfText } from './pdf';
 
 /**
  * CRM → Settings → AI yordamchi: the centre's own Claude API key, model and the .md
@@ -25,7 +27,7 @@ function orgOf(req: Request): string {
 }
 
 async function state(organizationId: string) {
-  const [settings, documents, accounts] = await Promise.all([
+  const [settings, documents, accounts, organization] = await Promise.all([
     prisma.aiAssistantSettings.findUnique({ where: { organizationId } }),
     prisma.knowledgeDocument.findMany({ where: { organizationId }, orderBy: { title: 'asc' } }),
     prisma.businessAccount.findMany({
@@ -33,15 +35,19 @@ async function state(organizationId: string) {
       orderBy: { createdAt: 'asc' },
       select: { id: true, name: true, username: true, mode: true, instructions: true },
     }),
+    prisma.organization.findUnique({ where: { id: organizationId }, select: { botUsername: true } }),
   ]);
+  const docsOf = (scope: string) =>
+    documents.filter((d) => (d.scope ?? '') === scope).map((d) => ({ id: d.id, title: d.title, content: d.content, updatedAt: d.updatedAt }));
   return {
-    accounts,
+    accounts: accounts.map((a) => ({ ...a, documents: docsOf(a.id) })),
+    botUsername: organization?.botUsername ?? null,
     enabled: settings?.enabled ?? false,
     businessEnabled: settings?.businessEnabled ?? false,
     model: settings?.model ?? AI_DEFAULT_MODEL,
     dailyLimit: settings?.dailyLimit ?? 300,
     hasApiKey: Boolean(settings?.apiKey),
-    documents: documents.map((d) => ({ id: d.id, title: d.title, content: d.content, updatedAt: d.updatedAt })),
+    documents: docsOf(''),
   };
 }
 
@@ -103,8 +109,10 @@ aiAssistantRouter.delete(
   '/accounts/:id',
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
-    const done = await prisma.businessAccount.deleteMany({ where: { id, organizationId: orgOf(req) } });
+    const organizationId = orgOf(req);
+    const done = await prisma.businessAccount.deleteMany({ where: { id, organizationId } });
     if (!done.count) throw new NotFoundError('Akkaunt topilmadi');
+    await prisma.knowledgeDocument.deleteMany({ where: { organizationId, scope: id } });
     await logActivity(req.user!, { action: 'AI_ACCOUNT_DELETE', entityType: 'BusinessAccount', entityId: id }, req.ip);
     ok(res, { id }, { message: 'O‘chirildi' });
   })
@@ -113,17 +121,26 @@ aiAssistantRouter.delete(
 const documentSchema = z.object({
   title: z.string().trim().min(1).max(150),
   content: z.string().trim().min(1).max(AI_DOCUMENT_MAX_CHARS),
+  accountId: z.string().max(40).default(''),
 });
 
-async function saveDocument(organizationId: string, title: string, content: string) {
-  const others = await prisma.knowledgeDocument.findMany({ where: { organizationId, title: { not: title } }, select: { content: true } });
+/** `scope`: "" for every chat, or the connected account the document belongs to. */
+async function saveDocument(organizationId: string, title: string, content: string, scope = '') {
+  if (scope && !(await prisma.businessAccount.findFirst({ where: { id: scope, organizationId }, select: { id: true } }))) {
+    throw new NotFoundError('Akkaunt topilmadi');
+  }
+  // what one prompt holds: the shared documents plus this account's
+  const others = await prisma.knowledgeDocument.findMany({
+    where: { organizationId, scope: { in: ['', scope] }, NOT: { scope, title } },
+    select: { content: true },
+  });
   const total = others.reduce((n, d) => n + d.content.length, content.length);
   if (content.length > AI_DOCUMENT_MAX_CHARS || total > AI_KNOWLEDGE_MAX_CHARS) {
     throw new BadRequestError('Bilimlar bazasi juda katta — ortiqcha fayllarni o‘chiring');
   }
   return prisma.knowledgeDocument.upsert({
-    where: { organizationId_title: { organizationId, title } },
-    create: { organizationId, title, content },
+    where: { organizationId_scope_title: { organizationId, scope, title } },
+    create: { organizationId, title, content, scope },
     update: { content },
   });
 }
@@ -133,8 +150,27 @@ aiAssistantRouter.post(
   '/documents',
   asyncHandler(async (req, res) => {
     const organizationId = orgOf(req);
-    const { title, content } = documentSchema.parse(req.body);
-    const doc = await saveDocument(organizationId, title, content);
+    const { title, content, accountId } = documentSchema.parse(req.body);
+    const doc = await saveDocument(organizationId, title, content, accountId);
+    await logActivity(req.user!, { action: 'AI_DOCUMENT_SAVE', entityType: 'KnowledgeDocument', entityId: doc.id }, req.ip);
+    ok(res, { id: doc.id }, { status: 201, message: 'Saqlandi' });
+  })
+);
+
+const pdfUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+
+/** A PDF is stored as its text, like any other document. */
+aiAssistantRouter.post(
+  '/documents/pdf',
+  pdfUpload.single('file'),
+  asyncHandler(async (req, res) => {
+    const organizationId = orgOf(req);
+    if (!req.file) throw new BadRequestError('PDF faylni tanlang');
+    // multer reads the file name as latin1; restore UTF-8 names
+    const name = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+    const title = (name.includes('\uFFFD') ? req.file.originalname : name).slice(0, 150);
+    const accountId = z.string().max(40).default('').parse(req.body?.accountId);
+    const doc = await saveDocument(organizationId, title, await pdfText(req.file.buffer), accountId);
     await logActivity(req.user!, { action: 'AI_DOCUMENT_SAVE', entityType: 'KnowledgeDocument', entityId: doc.id }, req.ip);
     ok(res, { id: doc.id }, { status: 201, message: 'Saqlandi' });
   })
@@ -161,7 +197,7 @@ aiAssistantRouter.post(
   asyncHandler(async (req, res) => {
     const organizationId = orgOf(req);
     const { question, answer } = qaSchema.parse(req.body);
-    const current = await prisma.knowledgeDocument.findUnique({ where: { organizationId_title: { organizationId, title: QA_TITLE } } });
+    const current = await prisma.knowledgeDocument.findUnique({ where: { organizationId_scope_title: { organizationId, scope: '', title: QA_TITLE } } });
     const doc = await saveDocument(organizationId, QA_TITLE, `${current ? `${current.content}\n\n` : ''}Savol: ${question}\nJavob: ${answer}`);
     await logActivity(req.user!, { action: 'AI_QA_ADD', entityType: 'KnowledgeDocument', entityId: doc.id }, req.ip);
     ok(res, { id: doc.id }, { status: 201, message: 'Bot o‘rgandi' });

@@ -6,6 +6,8 @@ import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/toast';
 import { Button, Card, CardHeader, Select, Textarea } from '@/components/ui';
+import { ConfirmDialog } from '@/components/dialog';
+import { KnowledgeFiles, type Doc } from './knowledge-files';
 
 export interface BusinessAccountRow {
   id: string;
@@ -13,9 +15,10 @@ export interface BusinessAccountRow {
   username: string | null;
   mode: 'OFF' | 'CENTRE' | 'PERSONAL';
   instructions: string;
+  documents: Doc[];
 }
 
-/** Telegram accounts that connected the bot: nothing happens until a mode is chosen. */
+/** Telegram accounts that connected the bot, each with its own mode, instructions and files. */
 export function BusinessAccounts({ accounts, onChange }: { accounts: BusinessAccountRow[]; onChange: () => void }) {
   const { t } = useI18n();
   return (
@@ -35,6 +38,7 @@ function Account({ account, onChange }: { account: BusinessAccountRow; onChange:
   const { t, tMsg } = useI18n();
   const toast = useToast();
   const [instructions, setInstructions] = useState(account.instructions);
+  const [removing, setRemoving] = useState(false);
 
   const run = async (request: () => Promise<{ message?: string }>) => {
     try {
@@ -45,10 +49,11 @@ function Account({ account, onChange }: { account: BusinessAccountRow; onChange:
       toast.error(t('common.tryAgain'), tMsg(err instanceof Error ? err.message : null));
     }
   };
-  const save = (data: Partial<BusinessAccountRow>) => void run(() => api.patch(`/ai-assistant/accounts/${account.id}`, data));
+  const save = (data: { mode?: BusinessAccountRow['mode']; instructions?: string }) =>
+    void run(() => api.patch(`/ai-assistant/accounts/${account.id}`, data));
 
   return (
-    <div className="space-y-2 rounded-xl border border-gray-100 p-3">
+    <div className="space-y-3 rounded-xl border border-gray-100 p-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-gray-900">{account.name}</p>
@@ -61,20 +66,37 @@ function Account({ account, onChange }: { account: BusinessAccountRow; onChange:
             </option>
           ))}
         </Select>
-        <Button variant="secondary" size="sm" aria-label={t('ai.delete')} onClick={() => void run(() => api.delete(`/ai-assistant/accounts/${account.id}`))}>
+        <Button variant="secondary" size="sm" aria-label={t('ai.delete')} onClick={() => setRemoving(true)}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      {account.mode === 'PERSONAL' ? (
-        <div className="space-y-2">
-          <Textarea rows={3} maxLength={2000} value={instructions} placeholder={t('ai.instructions')} onChange={(e) => setInstructions(e.target.value)} />
-          <div className="flex justify-end">
-            <Button size="sm" variant="secondary" disabled={instructions.trim() === account.instructions} onClick={() => save({ instructions })}>
-              {t('ai.save')}
-            </Button>
-          </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-gray-600">{t('ai.accountInstructions')}</p>
+        <Textarea rows={4} maxLength={2000} value={instructions} placeholder={t('ai.instructions')} onChange={(e) => setInstructions(e.target.value)} />
+        <div className="flex justify-end">
+          <Button size="sm" variant="secondary" disabled={instructions.trim() === account.instructions} onClick={() => save({ instructions })}>
+            {t('ai.save')}
+          </Button>
         </div>
-      ) : null}
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-gray-600">{t('ai.accountFiles')}</p>
+        <KnowledgeFiles documents={account.documents} accountId={account.id} onChange={onChange} />
+      </div>
+
+      <ConfirmDialog
+        open={removing}
+        onClose={() => setRemoving(false)}
+        onConfirm={() => {
+          setRemoving(false);
+          void run(() => api.delete(`/ai-assistant/accounts/${account.id}`));
+        }}
+        title={t('ai.delete')}
+        message={t('ai.accountDelete', { name: account.name })}
+        confirmLabel={t('ai.delete')}
+      />
     </div>
   );
 }

@@ -2255,8 +2255,10 @@ model KnowledgeDocument {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   title          String
   content        String
+  /// "" = used in every chat; otherwise the BusinessAccount id it belongs to.
+  scope          String       @default("")
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  @@unique([organizationId, title])
+  @@unique([organizationId, scope, title])
 }

@@ -30,7 +30,14 @@ vi.mock('../src/db', () => {
     prisma: {
       aiAssistantSettings: { findUnique: async () => db.settings },
       telegramAccount: { findUnique: async () => db.account },
-      knowledgeDocument: { findMany: async () => [{ title: 'faq.md', content: 'Sinov darsi bepul.' }] },
+      knowledgeDocument: {
+        findMany: async ({ where }: any) =>
+          [
+            { title: 'faq.md', content: 'Sinov darsi bepul.', scope: '' },
+            { title: 'rahbar.md', content: 'Faqat shu akkaunt biladi.', scope: 'acc1' },
+            { title: 'boshqa.md', content: 'Boshqa akkaunt siri.', scope: 'acc2' },
+          ].filter((d) => where.scope.in.includes(d.scope)),
+      },
       course: {
         findMany: async () => [{ name: 'Frontend', price: 900000, showPrice: false, durationWeeks: 24, shortDescription: null }],
       },
@@ -174,6 +181,8 @@ describe('AI answers on the business account', () => {
     const system = requests[0].system[0].text as string;
     expect(system).toContain('Sinov darsi bepul.'); // knowledge base
     expect(system).toContain('Frontend');
+    expect(system).toContain('Faqat shu akkaunt biladi.');
+    expect(system).not.toContain('Boshqa akkaunt siri.');
   });
 
   it('stays silent after a person writes from the account', async () => {
